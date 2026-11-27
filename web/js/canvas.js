@@ -221,11 +221,9 @@ export class CanvasView {
     REGIONS.forEach((r, i) => {
       const c = this.colX(i);
 
-      const g = ctx.createLinearGradient(c.x, 0, c.x + c.w, 0);
-      g.addColorStop(0, hexA(r.color, 0.0));
-      g.addColorStop(0.5, hexA(r.color, 0.075));
-      g.addColorStop(1, hexA(r.color, 0.0));
-      ctx.fillStyle = g;
+      // 整栏一层平涂，不再做「中间亮、两边淡」的渐变——
+      // 那个渐变会在每列正中画出一条隐形的亮带，散了看着还是挤在轴上
+      ctx.fillStyle = hexA(r.color, 0.05);
       ctx.fillRect(c.x, y, c.w, h);
 
       if (i > 0) {
@@ -415,7 +413,6 @@ export class CanvasView {
       if (!this.filter(ev)) continue;
       const p = this.pos.get(ev.id);
       if (!p) continue;
-      const r = evRange(ev);
       const col = p.col;
       const py = p.y;
       if (py < this.plot.y || py > this.plot.y + this.plot.h) continue;
