@@ -4,6 +4,8 @@
 
 内部代号：`ChronoAtlas`（仅作代码仓库/历史文档用，对外一律用「历史银河」）
 
+**在线版：<https://linlin701.github.io/history-galaxy/>** · 仓库：<https://github.com/LINLIN701/history-galaxy>
+
 ---
 
 ## 这是什么
@@ -20,12 +22,12 @@
 
 **阶段：Phase 0 — 规范与骨架（进行中）**
 
-- [x] 视觉与交互原型（`ChronoAtlas/index.html`，单文件 Canvas 2D，27 条内联数据）
-- [x] 项目设计书 v2.0（`ChronoAtlas/*.docx|pdf`，Gemini 辅助生成，作为参照稿）
+- [x] 视觉与交互原型（单文件 Canvas 2D，27 条内联数据；仅作本地参照，不入仓库）
+- [x] 项目设计书 v2.0（Gemini 辅助生成，作为参照稿；仅作本地参照，不入仓库）
 - [x] 数据规范 / 时间轴与缩放规范 / 贡献与审核规则 / 路线图（`docs/`）
 - [x] 关键决策记录（`docs/decisions/`）
 - [ ] 第一批专题数据（`data/topics/tea/`，当前为 schema 演示稿）
-- [ ] 静态站上线（Cloudflare Pages）
+- [x] 静态站上线（GitHub Pages）
 - [ ] 第一个外部共建方对接
 
 ## 目录结构
@@ -35,9 +37,11 @@ docs/           项目文档：原则、数据规范、时间轴规范、审核�
 docs/decisions/ 关键且难以回退的决定（ADR），读代码前先读这里
 data/schema/    数据 schema 与分类词表
 data/topics/    按专题组织的事件数据（一个专题一个目录）
-web/            前端（暂未迁移，原型仍在 ChronoAtlas/）
-ChronoAtlas/    原型与设计书，只读保留，不再演进
+web/            前端（零构建原生 ES modules + Canvas 2D）
+tools/          零依赖校验器与导入脚本
 ```
+
+原型与设计书留在本地 `ChronoAtlas/`（已在 `.gitignore` 中排除），只作参照，不再演进。
 
 ## 三条不变条款
 
