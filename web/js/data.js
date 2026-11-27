@@ -2,16 +2,25 @@
  * data.js — 数据加载与规范化
  */
 
+/**
+ * 横向分区 = 历史区域（文明圈 / 交流圈），不是地理大洲。
+ * 依据与取舍见 docs/01-数据规范.md 第 3 节。
+ * 颜色仍取矿物颜料，相邻两列不撞色（列序即色轮上的相邻关系）。
+ */
 export const REGIONS = [
-  // 矿物颜料色，不用霓虹——这是一个印刷/仪器质感的产品
   { id: 'ea', zh: '东亚', short: '东亚', color: '#C4553A' },
-  { id: 'eu-med', zh: '欧洲与地中海', short: '欧洲', color: '#3E8F86' },
-  { id: 'wa-na', zh: '西亚与北非', short: '西亚', color: '#A34A5E' },
+  { id: 'sea', zh: '东南亚', short: '东南亚', color: '#C99A3E' },
   { id: 'sa', zh: '南亚', short: '南亚', color: '#4A6FA5' },
+  { id: 'inner', zh: '中亚与内亚', short: '内亚', color: '#6E6A40' },
+  { id: 'wa-na', zh: '西亚与北非', short: '西亚', color: '#A34A5E' },
+  { id: 'eu-med', zh: '欧洲与地中海', short: '欧洲', color: '#3E8F86' },
+  { id: 'ssa', zh: '撒哈拉以南非洲', short: '非洲', color: '#96552F' },
   { id: 'am', zh: '美洲', short: '美洲', color: '#5D8B63' },
-  { id: 'oceania', zh: '大洋洲', short: '大洋', color: '#94769B' },
-  { id: 'global', zh: '跨洲', short: '跨洲', color: '#8A93A3' },
+  { id: 'oceania', zh: '大洋洲与太平洋', short: '大洋洲', color: '#94769B' },
 ];
+
+/** 跨区域事件不占列：它不是一个地方，是一种关系 */
+export const CROSS = { id: 'global', zh: '跨区域', short: '跨区域', color: '#8A93A3' };
 
 export const CATEGORIES = [
   { id: 'person', zh: '人物' },
@@ -25,7 +34,8 @@ export const CATEGORIES = [
   { id: 'disease', zh: '疾病' },
 ];
 
-export const regionMeta = (id) => REGIONS.find((r) => r.id === id) || REGIONS[6];
+export const regionMeta = (id) =>
+  id === CROSS.id ? CROSS : REGIONS.find((r) => r.id === id) || CROSS;
 export const catLabel = (id) => (CATEGORIES.find((c) => c.id === id) || { zh: id }).zh;
 
 /** 读取全部专题；任一专题失败不影响其他 */

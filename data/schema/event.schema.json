@@ -3,36 +3,81 @@
   "$id": "https://history-galaxy.org/schema/event.schema.json",
   "title": "History Galaxy Event",
   "type": "object",
-  "required": ["id", "slug", "kind", "title", "time", "region", "categories", "rank", "status"],
+  "required": [
+    "id",
+    "slug",
+    "kind",
+    "title",
+    "time",
+    "region",
+    "categories",
+    "rank",
+    "status"
+  ],
   "additionalProperties": false,
   "$defs": {
     "i18n": {
       "type": "object",
       "minProperties": 1,
-      "additionalProperties": { "type": "string", "minLength": 1 },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      },
       "description": "多语文本。键为 BCP-47 语言标记，如 zh / zh-Hant / en / ja。至少一个。"
     },
     "timePoint": {
       "type": "object",
-      "required": ["astronomical_year", "precision", "raw"],
+      "required": [
+        "astronomical_year",
+        "precision",
+        "raw"
+      ],
       "additionalProperties": false,
       "properties": {
         "astronomical_year": {
           "type": "integer",
           "description": "天文纪年：公元 1 年 = 1，公元前 1 年 = 0，公元前 2 年 = -1。"
         },
-        "month": { "type": ["integer", "null"], "minimum": 1, "maximum": 12 },
-        "day": { "type": ["integer", "null"], "minimum": 1, "maximum": 31 },
+        "month": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 12
+        },
+        "day": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 1,
+          "maximum": 31
+        },
         "earliest": {
-          "type": ["integer", "null"],
+          "type": [
+            "integer",
+            "null"
+          ],
           "description": "可能的真实起始年下界（更早）。用于断代争议与传说年代。"
         },
         "latest": {
-          "type": ["integer", "null"],
+          "type": [
+            "integer",
+            "null"
+          ],
           "description": "可能的真实起始年上界（更晚）。与 earliest 构成不确定区间。"
         },
         "precision": {
-          "enum": ["DAY", "MONTH", "YEAR", "DECADE", "CENTURY", "MILLENNIUM", "APPROX"]
+          "enum": [
+            "DAY",
+            "MONTH",
+            "YEAR",
+            "DECADE",
+            "CENTURY",
+            "MILLENNIUM",
+            "APPROX"
+          ]
         },
         "raw": {
           "type": "string",
@@ -51,78 +96,219 @@
             "unspecified"
           ]
         },
-        "conversion_note": { "$ref": "#/$defs/i18n" }
+        "conversion_note": {
+          "$ref": "#/$defs/i18n"
+        }
       }
     },
     "claim": {
       "type": "object",
-      "required": ["source_type", "statement", "license", "confidence"],
+      "required": [
+        "source_type",
+        "statement",
+        "license",
+        "confidence"
+      ],
       "additionalProperties": false,
       "properties": {
         "source_type": {
-          "enum": ["primary_text", "archaeology", "academic", "encyclopedia", "database", "oral", "ai_draft"]
+          "enum": [
+            "primary_text",
+            "archaeology",
+            "academic",
+            "encyclopedia",
+            "database",
+            "oral",
+            "ai_draft"
+          ]
         },
-        "statement": { "$ref": "#/$defs/i18n" },
-        "url": { "type": ["string", "null"], "format": "uri" },
+        "statement": {
+          "$ref": "#/$defs/i18n"
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uri"
+        },
         "license": {
           "type": "string",
           "description": "该来源的真实许可，如 CC0 / CC BY-SA 4.0 / CC BY-NC 4.0 / ODbL / 自有。NC 与 ODbL 会被标记为非商用。"
         },
-        "confidence": { "enum": ["high", "medium", "low"] },
-        "contributed_by": { "type": ["string", "null"], "description": "如 github:username" }
+        "confidence": {
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ]
+        },
+        "contributed_by": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "如 github:username"
+        }
       }
     },
     "place": {
       "type": "object",
-      "required": ["name"],
+      "required": [
+        "name"
+      ],
       "additionalProperties": false,
       "properties": {
-        "name": { "$ref": "#/$defs/i18n" },
-        "lat": { "type": ["number", "null"], "minimum": -90, "maximum": 90 },
-        "lon": { "type": ["number", "null"], "minimum": -180, "maximum": 180 },
-        "modern": { "$ref": "#/$defs/i18n" },
-        "gazetteer_id": { "type": ["string", "null"] }
+        "name": {
+          "$ref": "#/$defs/i18n"
+        },
+        "lat": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": -90,
+          "maximum": 90
+        },
+        "lon": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": -180,
+          "maximum": 180
+        },
+        "modern": {
+          "$ref": "#/$defs/i18n"
+        },
+        "gazetteer_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
       }
     },
     "relation": {
       "type": "object",
-      "required": ["id", "type"],
+      "required": [
+        "id",
+        "type"
+      ],
       "additionalProperties": false,
       "properties": {
-        "id": { "type": "string", "pattern": "^E[0-9]{6}$" },
-        "type": {
-          "enum": ["caused", "influenced", "preceded", "concurrent", "participated", "part_of"]
+        "id": {
+          "type": "string",
+          "pattern": "^E[0-9]{6}$"
         },
-        "note": { "$ref": "#/$defs/i18n" }
+        "type": {
+          "enum": [
+            "caused",
+            "influenced",
+            "preceded",
+            "concurrent",
+            "participated",
+            "part_of"
+          ]
+        },
+        "note": {
+          "$ref": "#/$defs/i18n"
+        }
       }
     }
   },
   "properties": {
-    "id": { "type": "string", "pattern": "^E[0-9]{6}$" },
-    "slug": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
-    "slug_aliases": { "type": "array", "items": { "type": "string" } },
-    "kind": { "enum": ["point", "span", "process", "series"] },
-    "title": { "$ref": "#/$defs/i18n" },
-    "summary": { "$ref": "#/$defs/i18n" },
-    "time": {
-      "type": "object",
-      "required": ["start"],
-      "additionalProperties": false,
-      "properties": {
-        "start": { "$ref": "#/$defs/timePoint" },
-        "end": { "anyOf": [{ "$ref": "#/$defs/timePoint" }, { "type": "null" }] }
+    "id": {
+      "type": "string",
+      "pattern": "^E[0-9]{6}$"
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "slug_aliases": {
+      "type": "array",
+      "items": {
+        "type": "string"
       }
     },
-    "places": { "type": "array", "items": { "$ref": "#/$defs/place" } },
-    "region": {
-      "enum": ["ea", "eu-med", "wa-na", "sa", "am", "oceania", "global"]
+    "kind": {
+      "enum": [
+        "point",
+        "span",
+        "process",
+        "series"
+      ]
     },
-    "civilizations": { "type": "array", "items": { "type": "string" } },
+    "title": {
+      "$ref": "#/$defs/i18n"
+    },
+    "summary": {
+      "$ref": "#/$defs/i18n"
+    },
+    "time": {
+      "type": "object",
+      "required": [
+        "start"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "start": {
+          "$ref": "#/$defs/timePoint"
+        },
+        "end": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/timePoint"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "places": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/place"
+      }
+    },
+    "region": {
+      "enum": [
+        "ea",
+        "sea",
+        "sa",
+        "inner",
+        "wa-na",
+        "eu-med",
+        "ssa",
+        "am",
+        "oceania",
+        "global"
+      ]
+    },
+    "civilizations": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "categories": {
       "type": "array",
       "minItems": 1,
       "items": {
-        "enum": ["person", "war", "economy", "geo", "tech", "thought", "culture", "polity", "disease"]
+        "enum": [
+          "person",
+          "war",
+          "economy",
+          "geo",
+          "tech",
+          "thought",
+          "culture",
+          "polity",
+          "disease"
+        ]
       }
     },
     "rank": {
@@ -131,22 +317,100 @@
       "maximum": 5,
       "description": "1 = 需缩放到十年内才出现；5 = 全史视野下也可见。"
     },
-    "historicity": { "enum": ["documented", "disputed", "legendary", "archaeological"] },
-    "part_of": { "type": ["string", "null"], "pattern": "^E[0-9]{6}$" },
-    "related": { "type": "array", "items": { "$ref": "#/$defs/relation" } },
-    "claims": { "type": "array", "items": { "$ref": "#/$defs/claim" } },
-    "status": { "enum": ["draft", "review", "published", "disputed"] },
+    "historicity": {
+      "enum": [
+        "documented",
+        "disputed",
+        "legendary",
+        "archaeological"
+      ]
+    },
+    "part_of": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^E[0-9]{6}$"
+    },
+    "related": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/relation"
+      }
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/claim"
+      }
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "review",
+        "published",
+        "disputed"
+      ]
+    },
     "provenance": {
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "created_by": { "type": ["string", "null"] },
-        "created_at": { "type": ["string", "null"], "format": "date" },
-        "ai_assisted": { "type": "boolean", "default": false },
-        "ai_model": { "type": ["string", "null"] },
-        "prompt_version": { "type": ["string", "null"] },
-        "topic": { "type": ["string", "null"] }
+        "created_by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "created_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date"
+        },
+        "ai_assisted": {
+          "type": "boolean",
+          "default": false
+        },
+        "ai_model": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "prompt_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "topic": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
       }
+    },
+    "regions": {
+      "type": "array",
+      "description": "仅 region=global 时使用：这条事件实际牵动了哪几栏，至少 2 项。留给弧线层绘制用。",
+      "items": {
+        "enum": [
+          "ea",
+          "sea",
+          "sa",
+          "inner",
+          "wa-na",
+          "eu-med",
+          "ssa",
+          "am",
+          "oceania"
+        ]
+      },
+      "minItems": 2,
+      "uniqueItems": true
     }
   }
 }

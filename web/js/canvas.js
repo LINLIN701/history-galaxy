@@ -223,7 +223,7 @@ export class CanvasView {
 
       // 整栏一层平涂，不再做「中间亮、两边淡」的渐变——
       // 那个渐变会在每列正中画出一条隐形的亮带，散了看着还是挤在轴上
-      ctx.fillStyle = hexA(r.color, 0.05);
+      ctx.fillStyle = hexA(r.color, 0.038);
       ctx.fillRect(c.x, y, c.w, h);
 
       if (i > 0) {
@@ -264,7 +264,7 @@ export class CanvasView {
     REGIONS.forEach((r, i) => {
       let n = 0;
       for (const ev of this.events) {
-        if (clamp(ev._regionIndex, 0, REGIONS.length - 1) === i) n++;
+        if (ev._regionIndex === i) n++;   // 跨区域条目不计入任何一栏
       }
       if (n > 0) return;
       const c = this.colX(i);
@@ -274,7 +274,7 @@ export class CanvasView {
       ctx.font = `11px ${SERIF}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillStyle = hexA(r.color, 0.42);
+      ctx.fillStyle = hexA(r.color, 0.26);
       ctx.fillText('此 栏 待 点 亮', 0, 0);
       ctx.restore();
       ctx.textBaseline = 'alphabetic';
@@ -370,17 +370,25 @@ export class CanvasView {
       if (!this.filter(ev)) continue;
       const y = this.uToY(yearToU(evRange(ev).point));
       if (y < this.plot.y - 90 || y > this.plot.y + this.plot.h + 90) continue;
-      const col = clamp(ev._regionIndex, 0, REGIONS.length - 1);
+      // 跨区域事件不属于任何一列：col = -1，落点在整幅宽度上散开
+      const col = ev._regionIndex < 0 ? -1 : clamp(ev._regionIndex, 0, REGIONS.length - 1);
       const rad = clamp((1.8 + (ev.rank || 3) * 0.9) * zoomBoost, 1.8, 8.4);
       if (!byCol.has(col)) byCol.set(col, []);
-      byCol.get(col).push({ ev, y, col, rad, x: 0 });
+      byCol.get(col).push({ ev, y, col, rad, x: 0, cross: col < 0 });
     }
 
     for (const [col, list] of byCol) {
-      const c = this.colX(col);
+      const c = col < 0 ? null : this.colX(col);
       // 窄屏是一条中轴时间轴：点只落在轴的右侧，像从轴上甩出去的星屑，不压线
-      const mid = this.mobile ? c.cx + c.w * 0.33 : c.cx;
-      const half = this.mobile ? c.w * 0.19 : c.w * 0.38;
+      let mid, half;
+      if (col < 0) {
+        mid = this.plot.x + this.plot.w / 2;
+        half = this.plot.w / 2 - 26;
+      } else if (this.mobile) {
+        mid = c.cx + c.w * 0.33; half = c.w * 0.19;
+      } else {
+        mid = c.cx; half = c.w * 0.38;
+      }
       const lo = mid - half, hi = mid + half;
 
       for (const it of list) it.x = mid + (it.ev._jx || 0) * half;
@@ -520,7 +528,9 @@ export class CanvasView {
       const y = p.y;
       if (y < this.plot.y - 30 || y > this.plot.y + this.plot.h + 30) continue;
 
-      const c = this.colX(p.col);
+      const c = p.col < 0
+        ? { x: this.plot.x, w: this.plot.w }
+        : this.colX(p.col);
       const color = regionMeta(ev.region).color;
       const ex = p.x;
       const rad = p.rad;
@@ -537,13 +547,15 @@ export class CanvasView {
       ctx.arc(ex, y, haloR * 2.2, 0, Math.PI * 2);
       ctx.fill();
 
+      // 跨区域事件：空心圈 + 标签上注「跨区域」。
+      // 它不占列，所以不给它画列带；等弧线层做出来，再改成连到具体几栏的曲线。
       // 十字光芒：铜版星图的记号。星太多时只给重要事件画，否则一片乱麻
       const showCross = rad > 3.1 || spanInDays(this.uc, this.us) < 900;
       if (showCross && ev.historicity !== 'legendary') {
         const arm = rad * 4.6 + 5;
         const gg = ctx.createLinearGradient(ex - arm, y, ex + arm, y);
         gg.addColorStop(0, hexA(color, 0));
-        gg.addColorStop(0.5, hexA(color, 0.72));
+        gg.addColorStop(0.5, hexA(color, p.cross ? 0.5 : 0.72));
         gg.addColorStop(1, hexA(color, 0));
         ctx.strokeStyle = gg;
         ctx.lineWidth = 0.9;
@@ -560,13 +572,24 @@ export class CanvasView {
       // 核心
       ctx.beginPath();
       ctx.arc(ex, y, rad, 0, Math.PI * 2);
-      ctx.fillStyle = mix(color, '#fbf5e6', 0.5);
-      ctx.fill();
+      if (p.cross) {
+        // 空心：这颗星不属于任何一栏，别让它看起来像「某地的点」
+        ctx.fillStyle = 'rgba(6, 9, 16, 0.92)';
+        ctx.fill();
+        ctx.strokeStyle = hexA(color, 0.95);
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = mix(color, '#fbf5e6', 0.5);
+        ctx.fill();
+      }
 
-      ctx.beginPath();
-      ctx.arc(ex - rad * 0.22, y - rad * 0.22, Math.max(0.5, rad * 0.3), 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(255, 252, 244, 0.92)';
-      ctx.fill();
+      if (!p.cross) {
+        ctx.beginPath();
+        ctx.arc(ex - rad * 0.22, y - rad * 0.22, Math.max(0.5, rad * 0.3), 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 252, 244, 0.92)';
+        ctx.fill();
+      }
 
       if (ev.historicity === 'disputed' || ev.status === 'disputed') {
         ctx.beginPath();
@@ -593,6 +616,7 @@ export class CanvasView {
         title: ev._title || ev.slug,
         year: fmtYear(r.point),
         rank: ev.rank || 3,
+        cross: !!p.cross,
         colLeft: c.x, colRight: c.x + c.w,
       });
     }
@@ -669,7 +693,7 @@ export class CanvasView {
 
       ctx.font = `8.6px ${MONO}`;
       ctx.fillStyle = `rgba(198, 161, 91, ${0.8 * alpha})`;
-      ctx.fillText(c.year, anchor, c.y + 9);
+      ctx.fillText(c.cross ? `${c.year} · 跨区域` : c.year, anchor, c.y + 9);
 
       // 极短引线，说明这行字属于哪颗星
       ctx.beginPath();
@@ -740,7 +764,7 @@ export class CanvasView {
       let near = null, nd = Infinity;
       for (const ev of this.events) {
         if (!this.filter(ev)) continue;
-        if (clamp(ev._regionIndex, 0, REGIONS.length - 1) !== i) continue;
+        if (ev._regionIndex !== i) continue;   // 跨区域条目不落到任何一栏的刻度上
         const ey = this.uToY(yearToU(evRange(ev).point));
         const d = Math.abs(ey - y);
         if (d < nd) { nd = d; near = ev; }

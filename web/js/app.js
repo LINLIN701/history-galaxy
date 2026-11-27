@@ -5,9 +5,9 @@
 import {
   yearToU, uToYear, spanInDays, solveSpan, snapSpan, U_MIN,
   fmtYear, fmtPrecise, evRange,
-} from './time.js?v=7';
-import { loadAll, findEvent, CATEGORIES, REGIONS, regionMeta, catLabel } from './data.js?v=7';
-import { CanvasView } from './canvas.js?v=7';
+} from './time.js?v=8';
+import { loadAll, findEvent, CATEGORIES, REGIONS, regionMeta, catLabel } from './data.js?v=8';
+import { CanvasView } from './canvas.js?v=8';
 
 const $ = (id) => document.getElementById(id);
 

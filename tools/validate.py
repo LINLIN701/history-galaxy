@@ -22,7 +22,7 @@ ID_RE = re.compile(r"^E\d{6}$")
 SLUG_RE = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 
 CATEGORIES = {"person", "war", "economy", "geo", "tech", "thought", "culture", "polity", "disease"}
-REGIONS = {"ea", "eu-med", "wa-na", "sa", "am", "oceania", "global"}
+REGIONS = {"ea", "sea", "sa", "inner", "wa-na", "eu-med", "ssa", "am", "oceania", "global"}
 KINDS = {"point", "span", "process", "series"}
 STATUS = {"draft", "review", "published", "disputed"}
 HISTORICITY = {"documented", "disputed", "legendary", "archaeological"}
@@ -109,6 +109,18 @@ def check_event(ev, path, seen_ids, seen_slugs):
 
     if ev.get("region") not in REGIONS:
         err(p, f"region 非法：{ev.get('region')!r}")
+
+    # 跨区域条目不属于任何一栏，必须自己说清牵动了哪几栏
+    touched = ev.get("regions")
+    if ev.get("region") == "global":
+        if not isinstance(touched, list) or len(touched) < 2:
+            err(p, "region=global 时 regions 必须列出至少 2 个牵动的区域")
+        else:
+            for r in touched:
+                if r not in REGIONS or r == "global":
+                    err(p, f"regions 含非法值 {r!r}")
+    elif touched:
+        warn(p, "非 global 条目不需要 regions 字段（能落到一栏就落一栏）")
 
     cats = ev.get("categories") or []
     if not cats:

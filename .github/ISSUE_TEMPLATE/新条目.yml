@@ -67,16 +67,28 @@ body:
     id: region
     attributes:
       label: 所属区域
+      description: 按历史区域分栏，不按大洲分。拿不准就看 docs/01 第 5 节；能落到一栏就别选「跨区域」。
       options:
         - 东亚
-        - 欧洲与地中海
-        - 西亚与北非
+        - 东南亚
         - 南亚
+        - 中亚与内亚
+        - 西亚与北非
+        - 欧洲与地中海
+        - 撒哈拉以南非洲
         - 美洲
-        - 大洋洲
-        - 跨洲
+        - 大洋洲与太平洋
+        - 跨区域（非跨栏不可时才选，请在下一条写清牵动哪几栏）
     validations:
       required: true
+
+  - type: input
+    id: cross-regions
+    attributes:
+      label: 若选了「跨区域」，牵动哪几栏
+      description: 例如「东亚 · 中亚与内亚 · 西亚与北非」。选的是具体区域时留空即可。
+    validations:
+      required: false
 
   - type: dropdown
     id: category

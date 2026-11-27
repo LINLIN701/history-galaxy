@@ -1,14 +1,21 @@
 {
   "$comment": "第一版固定词表。新增类目需走提案，避免词表失控。",
-  "version": 1,
+  "version": 2,
+  "regionsBasis": "横向分区用的是「历史区域」（文明圈 / 交流圈），不是地理大洲。理由见 docs/01-数据规范.md 第 3 节：欧亚分界线是 18 世纪地理学的人为产物；把埃及与西非放进同一列等于把中国与波斯放进同一列；东南亚、内亚草原带各有独立的交流逻辑。大洲列另有一个致命问题——「亚洲」一列会吃掉大半条目。",
   "regions": {
-    "ea": { "zh": "东亚", "en": "East Asia" },
-    "eu-med": { "zh": "欧洲与地中海", "en": "Europe & Mediterranean" },
-    "wa-na": { "zh": "西亚与北非", "en": "West Asia & North Africa" },
-    "sa": { "zh": "南亚", "en": "South Asia" },
-    "am": { "zh": "美洲", "en": "Americas" },
-    "oceania": { "zh": "大洋洲", "en": "Oceania" },
-    "global": { "zh": "跨洲", "en": "Global" }
+    "ea": { "zh": "东亚", "en": "East Asia", "scope": "中国、日本、朝鲜半岛、越南" },
+    "sea": { "zh": "东南亚", "en": "Southeast Asia", "scope": "中南半岛与南洋群岛" },
+    "sa": { "zh": "南亚", "en": "South Asia", "scope": "印度次大陆、斯里兰卡、喜马拉雅南麓" },
+    "inner": { "zh": "中亚与内亚", "en": "Central & Inner Asia", "scope": "草原带、绿洲、河西走廊以西至黑海北岸" },
+    "wa-na": { "zh": "西亚与北非", "en": "West Asia & North Africa", "scope": "两河、安纳托利亚、伊朗、阿拉伯半岛、埃及、马格里布" },
+    "eu-med": { "zh": "欧洲与地中海", "en": "Europe & Mediterranean", "scope": "欧洲本土、地中海北岸与海岛、拜占庭世界" },
+    "ssa": { "zh": "撒哈拉以南非洲", "en": "Sub-Saharan Africa", "scope": "西非、中非、东非、南部非洲、印度洋沿岸斯瓦希里城邦" },
+    "am": { "zh": "美洲", "en": "Americas", "scope": "北美、中美洲、安第斯、加勒比" },
+    "oceania": { "zh": "大洋洲与太平洋", "en": "Oceania & Pacific", "scope": "澳洲、新西兰、美拉尼西亚、密克罗尼西亚、波利尼西亚" }
+  },
+  "crossRegion": {
+    "$comment": "跨区域事件不占列——它不是一个地方，是一种关系。渲染为横穿多列的关系标记，留待后续做弧线层。",
+    "global": { "zh": "跨区域", "en": "Cross-regional" }
   },
   "categories": {
     "person": { "zh": "人物", "en": "People" },
