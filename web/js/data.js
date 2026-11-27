@@ -3,13 +3,13 @@
  */
 
 export const REGIONS = [
-  { id: 'ea', zh: '东亚', color: '#F59E0B' },
-  { id: 'eu-med', zh: '欧洲与地中海', color: '#38BDF8' },
-  { id: 'wa-na', zh: '西亚与北非', color: '#FB7185' },
-  { id: 'sa', zh: '南亚', color: '#A78BFA' },
-  { id: 'am', zh: '美洲', color: '#34D399' },
-  { id: 'oceania', zh: '大洋洲', color: '#F472B6' },
-  { id: 'global', zh: '跨洲', color: '#CBD5E1' },
+  { id: 'ea', zh: '东亚', short: '东亚', color: '#F59E0B' },
+  { id: 'eu-med', zh: '欧洲与地中海', short: '欧洲', color: '#38BDF8' },
+  { id: 'wa-na', zh: '西亚与北非', short: '西亚', color: '#FB7185' },
+  { id: 'sa', zh: '南亚', short: '南亚', color: '#A78BFA' },
+  { id: 'am', zh: '美洲', short: '美洲', color: '#34D399' },
+  { id: 'oceania', zh: '大洋洲', short: '大洋', color: '#F472B6' },
+  { id: 'global', zh: '跨洲', short: '跨洲', color: '#CBD5E1' },
 ];
 
 export const CATEGORIES = [

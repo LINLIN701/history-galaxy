@@ -31,6 +31,11 @@ const el = {
   loading: $('loading'),
   error: $('error'),
   hint: $('hint'),
+  side: $('side'),
+  sideList: $('side-list'),
+  sideCount: $('side-count'),
+  sideToggle: $('side-toggle'),
+  sideOpen: $('side-open'),
 };
 
 let events = [];
@@ -97,6 +102,7 @@ function flyToEvent(ev) {
  */
 function selectEvent(ev, delay = 620) {
   flyToEvent(ev);
+  setSelected(ev.id);
   if (ev.time.start.precision === 'DAY') return;
   setTimeout(() => openDrawer(ev), delay);
 }
@@ -130,6 +136,7 @@ function loop(now) {
     cv.draw();
     updateStats();
     updateDaily();
+    renderSide();
   }
   requestAnimationFrame(loop);
 }
@@ -142,6 +149,84 @@ function updateStats() {
   const n = events.filter(visible).length;
   el.statCount.textContent = `${n} / ${events.length} 条`;
   el.statSpan.textContent = `${fmtYear(from)} — ${fmtYear(to)}`;
+}
+
+/* ---------- 左侧星表 ---------- */
+
+let sideSig = '';
+let selectedId = null;
+
+function inView(ev) {
+  const u = yearToU(evRange(ev).point);
+  return u >= view.uc - view.us / 2 && u <= view.uc + view.us / 2;
+}
+
+function centuryLabel(year) {
+  const y = Math.floor(year);
+  if (y >= 0) return `${Math.max(1, Math.ceil((y + 1) / 100))} 世纪`;
+  const bc = 1 - y;
+  return `前 ${Math.ceil(bc / 100)} 世纪`;
+}
+
+function renderSide() {
+  const list = events.filter((e) => visible(e) && inView(e))
+    .sort((a, b) => b.time.start.astronomical_year - a.time.start.astronomical_year);
+
+  const sig = list.length + '|' + (list[0]?.id || '') + '|' + (list[list.length - 1]?.id || '');
+  el.sideCount.textContent = `${list.length} 条`;
+  if (sig === sideSig) return;
+  sideSig = sig;
+
+  if (!list.length) {
+    el.sideList.innerHTML = '<div class="sempty">这一段还没有条目。<br>换一段看看，或者往里加一条。</div>';
+    return;
+  }
+
+  // 视野很宽时用更粗的分组，避免每世纪一个标题把列表切碎
+  const coarse = uToYear(view.uc + view.us / 2) < uToYear(view.uc - view.us / 2) - 1200;
+  const frag = document.createDocumentFragment();
+  let lastKey = null;
+
+  for (const ev of list) {
+    const y = ev.time.start.astronomical_year;
+    const key = coarse ? `${Math.floor(y / 500)}` : centuryLabel(y);
+    if (key !== lastKey) {
+      const g = document.createElement('div');
+      g.className = 'sgroup';
+      g.textContent = coarse
+        ? (y >= 0 ? `${Math.floor(y / 500) * 500} — ${Math.floor(y / 500) * 500 + 499}` : `前 ${Math.abs(Math.floor(y / 500) * 500) + 500} — 前 ${Math.abs(Math.floor(y / 500) * 500) + 1}`)
+        : key;
+      frag.appendChild(g);
+      lastKey = key;
+    }
+    const b = document.createElement('button');
+    b.className = 'srow' + (ev.id === selectedId ? ' on' : '');
+    const color = regionMeta(ev.region).color;
+    b.innerHTML = `<span class="sd" style="background:${color};box-shadow:0 0 6px ${color}"></span>
+      <span class="sbody"><span class="st">${esc(ev._title)}</span>
+      <span class="sy">${esc(fmtYear(y))}</span></span>`;
+    b.dataset.id = ev.id;
+    b.onclick = () => selectEvent(ev, 240);
+    frag.appendChild(b);
+  }
+  el.sideList.innerHTML = '';
+  el.sideList.appendChild(frag);
+}
+
+function setSelected(id) {
+  selectedId = id;
+  for (const n of el.sideList.querySelectorAll('.srow')) {
+    n.classList.toggle('on', n.dataset.id === id);
+  }
+  const on = el.sideList.querySelector('.srow.on');
+  if (on) on.scrollIntoView({ block: 'nearest' });
+}
+
+/** 星表随视野更新，但拖动过程中去抖，避免每帧重建 DOM */
+let sideTimer = null;
+function scheduleSide() {
+  if (sideTimer) return;
+  sideTimer = setTimeout(() => { sideTimer = null; renderSide(); }, 180);
 }
 
 /* ---------- 每日一星 ---------- */
@@ -448,11 +533,25 @@ function bindInput() {
     if (e.key === '+' || e.key === '=') zoomAt(cv.plot.y + cv.plot.h / 2, 0.8);
     if (e.key === '-') zoomAt(cv.plot.y + cv.plot.h / 2, 1.25);
     if (e.key === 'Escape') { closeDrawer(); el.daily.hidden = true; }
+    if (e.key === '[') { el.sideOpen.hidden ? el.sideToggle.click() : el.sideOpen.click(); }
   });
 
   $('zoom-in').onclick = () => zoomAt(cv.plot.y + cv.plot.h / 2, 0.78);
   $('zoom-out').onclick = () => zoomAt(cv.plot.y + cv.plot.h / 2, 1.28);
   $('zoom-reset').onclick = () => animateTo(0.5, 1, 700);
+
+  el.sideToggle.onclick = () => {
+    el.side.classList.add('collapsed');
+    el.sideOpen.hidden = false;
+    dirty = true;
+    setTimeout(() => { cv.resize(); dirty = true; }, 240);
+  };
+  el.sideOpen.onclick = () => {
+    el.side.classList.remove('collapsed');
+    el.sideOpen.hidden = true;
+    dirty = true;
+    setTimeout(() => { cv.resize(); dirty = true; }, 240);
+  };
 
   el.drawerClose.onclick = closeDrawer;
   el.search.addEventListener('input', onSearchInput);
@@ -509,6 +608,12 @@ async function boot() {
   cv = new CanvasView(el.canvas);
   buildPills();
   bindInput();
+
+  // 窄屏默认收起星表，把宽度让给星图
+  if (window.innerWidth <= 900) {
+    el.side.classList.add('collapsed');
+    el.sideOpen.hidden = false;
+  }
 
   try {
     const { events: list, failed } = await loadAll('../data');
