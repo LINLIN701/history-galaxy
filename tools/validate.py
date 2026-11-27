@@ -28,6 +28,13 @@ STATUS = {"draft", "review", "published", "disputed"}
 HISTORICITY = {"documented", "disputed", "legendary", "archaeological"}
 PRECISION = {"DAY", "MONTH", "YEAR", "DECADE", "CENTURY", "MILLENNIUM", "APPROX"}
 SOURCE_TYPES = {"primary_text", "archaeology", "academic", "encyclopedia", "database", "oral", "ai_draft"}
+CREDIT_ROLES = {"author", "verify", "correct", "curate"}
+DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+# 贡献者注册表：条目里只写 id，显示名查 data/people.json
+_people = json.loads((DATA / "people.json").read_text(encoding="utf-8"))["people"]
+PEOPLE = {p["id"]: p for p in _people}
+SYSTEM_PEOPLE = {p["id"] for p in _people if p.get("system")}
 
 # 许可黑名单：不得进入商业化出口
 NC_LICENSES = {"cc by-nc", "cc by-nc-sa", "cc by-nc-nd", "odbl"}
@@ -161,6 +168,44 @@ def check_event(ev, path, seen_ids, seen_slugs):
     prov = ev.get("provenance") or {}
     if prov.get("ai_assisted") and status in ("published", "review"):
         warn(p, "AI 辅助生成的条目处于 review/published，需确认已人工核过")
+
+    check_credits(ev, p)
+
+
+def check_credits(ev, p):
+    """署名是硬底线：一条没有署名的事件，无法进入贡献墙，等于匿名投放。"""
+    credits = ev.get("credits")
+    if not isinstance(credits, list) or not credits:
+        err(p, "credits 缺失或为空——每条都必须写清是谁做的（AI 起草也要写 by: ai-collab）")
+        return
+
+    seen = set()
+    authors = []
+    for i, c in enumerate(credits):
+        cp = f"{p}.credits[{i}]"
+        if not isinstance(c, dict):
+            err(cp, "不是对象")
+            continue
+        by = c.get("by")
+        if by not in PEOPLE:
+            err(cp, f"by={by!r} 不在 data/people.json 里——先注册贡献者，再署名")
+        role = c.get("role")
+        if role not in CREDIT_ROLES:
+            err(cp, f"role 非法：{role!r}（可选 author / verify / correct / curate）")
+        at = c.get("at")
+        if not DATE_RE.match(str(at or "")):
+            err(cp, f"at 必须是 YYYY-MM-DD，当前 {at!r}")
+        if (by, role) in seen:
+            warn(cp, f"({by}, {role}) 重复出现，合并成一条更清楚")
+        seen.add((by, role))
+        if role == "author":
+            authors.append(by)
+
+    if not authors:
+        err(p, "credits 里没有一条 role=author——这条是谁新增的？")
+    elif all(a in SYSTEM_PEOPLE for a in authors):
+        # 这正是现在全部 42 条的真实状态，用警告而不阻断：项目刚起步，允许先有骨架
+        warn(p, "该条没有任何真人作者（只有 AI 起草）——需要有人认领并补出处才算点亮")
 
 
 def check_file(path: Path):

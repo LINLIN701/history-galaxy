@@ -5,9 +5,11 @@
 import {
   yearToU, uToYear, spanInDays, solveSpan, snapSpan, U_MIN,
   fmtYear, fmtPrecise, evRange,
-} from './time.js?v=8';
-import { loadAll, findEvent, CATEGORIES, REGIONS, regionMeta, catLabel } from './data.js?v=8';
-import { CanvasView } from './canvas.js?v=8';
+} from './time.js?v=11';
+import { loadAll, findEvent, CATEGORIES, REGIONS, regionMeta, catLabel } from './data.js?v=11';
+import { CanvasView } from './canvas.js?v=11';
+import { loadPeople, personRecord, leaderboard, PRICING, ROLE_LABEL } from './people.js?v=11';
+import { store } from './store.js?v=11';
 
 const $ = (id) => document.getElementById(id);
 
@@ -38,7 +40,15 @@ const el = {
   sideOpen: $('side-open'),
   scanReadout: $('scan-readout'),
   scanYear: $('scan-year'),
+  panel: $('panel'),
+  panelBody: $('panel-body'),
+  panelClose: $('panel-close'),
+  navMe: $('nav-me'),
+  navCrew: $('nav-crew'),
 };
+
+let people = { list: [], byId: new Map(), humans: [] };
+let panelMode = null;   // 'person' | 'me' | 'crew'
 
 let events = [];
 let cv = null;
@@ -328,6 +338,8 @@ function gotoDay(delta) {
 /* ---------- 抽屉 ---------- */
 
 function openDrawer(ev) {
+  // 面板和抽屉抢同一块注意力，也会抢 hash，只留一个
+  if (panelMode) closePanel(false);
   const meta = regionMeta(ev.region);
   const start = ev.time.start;
   const end = ev.time.end;
@@ -375,17 +387,37 @@ function openDrawer(ev) {
   }
   bits.push('</div>');
 
+  // 署名：一颗星上能看见是谁做的，这是贡献墙的承诺（docs/03 §6）
+  const credits = ev.credits || [];
+  const creditHtml = credits.length
+    ? credits.map((c) => {
+        const p = people.byId.get(c.by);
+        const nm = p ? p.name : c.by;
+        const tag = ROLE_LABEL[c.role] || c.role;
+        return p && !p.system
+          ? `<button class="d-credit" data-person="${esc(c.by)}">${esc(nm)}<i>${esc(tag)}</i></button>`
+          : `<span class="d-credit plain">${esc(nm)}<i>${esc(tag)}</i></span>`;
+      }).join('')
+    : '<span class="d-credit plain">未记录署名</span>';
+
   bits.push(`<div class="d-section"><h4>记录</h4>
       <div class="d-raw" style="margin:0">
         编号 <span class="mono">${ev.id}</span>　·　${esc(ev._topic)}<br>
         ${ev.provenance?.ai_model ? '起草：' + esc(ev.provenance.ai_model) : '起草：人工'}
       </div>
+      <div class="d-credits">${creditHtml}</div>
     </div>`);
+
+  const fav = store.isFav(ev.id);
+  bits.push(`<button class="d-fav ${fav ? 'on' : ''}" data-fav="${esc(ev.id)}">
+      <span>${fav ? '★' : '☆'}</span>${fav ? '已收进观测台' : '收进我的观测台'}
+    </button>`);
 
   el.drawerBody.innerHTML = bits.join('');
   el.drawerBody.scrollTop = 0;
   el.drawer.classList.add('open');
   el.drawer.setAttribute('aria-hidden', 'false');
+  store.markRead(ev.id);
   history.replaceState(null, '', `#/e/${ev.slug}`);
 }
 
@@ -575,7 +607,14 @@ function bindInput() {
     if (e.key === 'ArrowUp') { panByPx(60); e.preventDefault(); }
     if (e.key === '+' || e.key === '=') zoomAt(cv.plot.y + cv.plot.h / 2, 0.8);
     if (e.key === '-') zoomAt(cv.plot.y + cv.plot.h / 2, 1.25);
-    if (e.key === 'Escape') { closeDrawer(); el.daily.hidden = true; }
+    if (e.key === 'Escape') {
+      if (panelMode) closePanel();
+      else closeDrawer();
+      el.daily.hidden = true;
+    }
+    if (e.key === 'm' || e.key === 'M') {
+      panelMode === 'me' ? closePanel() : openPanel('me');
+    }
     if (e.key === '[') { el.sideOpen.hidden ? el.sideToggle.click() : el.sideOpen.click(); }
   });
 
@@ -597,6 +636,54 @@ function bindInput() {
   };
 
   el.drawerClose.onclick = closeDrawer;
+
+  /* 面板：入口、关闭、内部点击 */
+  el.navMe.onclick = () => (panelMode === 'me' ? closePanel() : openPanel('me'));
+  el.navCrew.onclick = () =>
+    panelMode === 'crew' || panelMode === 'person' ? closePanel() : openPanel('crew');
+  el.panelClose.onclick = () => closePanel();
+
+  el.panelBody.addEventListener('click', (e) => {
+    const person = e.target.closest('[data-person]');
+    if (person) { openPanel('person', person.dataset.person); return; }
+
+    const row = e.target.closest('[data-ev]');
+    if (row) {
+      const ev = findEvent(events, row.dataset.ev);
+      if (ev) selectEvent(ev);
+      return;
+    }
+
+    const act = e.target.closest('[data-act]');
+    if (!act) return;
+    if (act.dataset.act === 'crew') { openPanel('crew'); return; }
+    if (act.dataset.act === 'clear') {
+      // 二次确认直接在按钮上做，不弹窗——弹窗会打断正在看的东西
+      if (act.dataset.armed) {
+        store.clear();
+        renderMe();
+      } else {
+        act.dataset.armed = '1';
+        act.textContent = '确定清空？再点一次';
+      }
+    }
+  });
+
+  /* 抽屉里的收藏与署名 */
+  el.drawerBody.addEventListener('click', (e) => {
+    const fav = e.target.closest('[data-fav]');
+    if (fav) {
+      const on = store.toggleFav(fav.dataset.fav);
+      fav.classList.toggle('on', on);
+      fav.innerHTML = `<span>${on ? '★' : '☆'}</span>${on ? '已收进观测台' : '收进我的观测台'}`;
+      return;
+    }
+    const person = e.target.closest('[data-person]');
+    if (person) {
+      closeDrawer();
+      openPanel('person', person.dataset.person);
+    }
+  });
   el.search.addEventListener('input', onSearchInput);
   el.search.addEventListener('blur', () => setTimeout(closeResults, 160));
   el.dailyPrev.onclick = () => gotoDay(-1);
@@ -631,6 +718,276 @@ function showTip(hit, x, y) {
   tipEl.style.top = Math.max(60, y - 40) + 'px';
 }
 function hideTip() { if (tipEl) tipEl.style.opacity = 0; }
+
+/* ---------- 面板：贡献者主页 / 我的观测台 / 名录 ---------- */
+
+/**
+ * 三块内容共用一块面板，理由不是省代码，是它们回答同一个问题：
+ * 「这些星和某个人是什么关系」。放在左边，星图留在视野里，
+ * 因为「他的星在整幅星图上占多少」正是这页要说的话。
+ */
+function openPanel(mode, key = null, push = true) {
+  panelMode = mode;
+  el.panel.classList.add('open');
+  el.panel.setAttribute('aria-hidden', 'false');
+  el.navMe.classList.toggle('on', mode === 'me');
+  el.navCrew.classList.toggle('on', mode === 'crew' || mode === 'person');
+
+  // 星表让位。面板盖在星表上会两层抽屉打架
+  if (!el.side.classList.contains('collapsed')) {
+    el.side.classList.add('collapsed');
+    el.sideOpen.hidden = false;
+    setTimeout(() => { cv.resize(); dirty = true; }, 240);
+  }
+
+  renderPanel(key);
+
+  if (push) {
+    const h = mode === 'person' ? `#/u/${key}` : mode === 'me' ? '#/me' : '#/crew';
+    if (location.hash !== h) history.replaceState(null, '', h);
+  }
+}
+
+function closePanel(clearHash = true) {
+  panelMode = null;
+  el.panel.classList.remove('open');
+  el.panel.setAttribute('aria-hidden', 'true');
+  el.navMe.classList.remove('on');
+  el.navCrew.classList.remove('on');
+  cv.setHighlight(null);
+  dirty = true;
+  if (clearHash) history.replaceState(null, '', location.pathname + location.search);
+}
+
+function renderPanel(key) {
+  if (panelMode === 'person') renderPerson(key);
+  else if (panelMode === 'me') renderMe();
+  else if (panelMode === 'crew') renderCrew();
+}
+
+/** 积分条：四个科目并排。分母用本人最高的一项，不是满分——看的是结构，不是进度 */
+function scoreBars(totals) {
+  const max = Math.max(1, ...Object.values(totals));
+  return Object.keys(PRICING).map((r) => {
+    const v = totals[r] || 0;
+    return `<div class="p-bar-row ${v ? '' : 'zero'}">
+        <span class="p-bar-l">${ROLE_LABEL[r]}</span>
+        <span class="p-bar-t"><i style="width:${(v / max) * 100}%"></i></span>
+        <span class="p-bar-v">${v || '—'}</span>
+      </div>`;
+  }).join('');
+}
+
+function ledgerRows(list, emptyText) {
+  if (!list.length) return `<div class="p-empty">${emptyText}</div>`;
+  return list.map((item) => {
+    const ev = item.ev;
+    const tag = ROLE_LABEL[item.role] || item.role;
+    const yr = fmtYear(evRange(ev).point);
+    return `<button class="p-row" data-ev="${esc(ev.slug)}">
+        <span class="p-row-tag">${esc(tag)}</span>
+        <span class="p-row-name">${esc(ev._title)}</span>
+        <span class="p-row-meta">${esc(yr)}</span>
+      </button>`;
+  }).join('');
+}
+
+function renderPerson(id) {
+  const p = people.byId.get(id);
+
+  if (!p) {
+    cv.setHighlight(null);
+    dirty = true;
+    el.panelBody.innerHTML = `<div class="p-kicker">贡献者 · Contributor</div>
+      <h3 class="p-name">查无此人</h3>
+      <div class="p-empty">注册表里没有 <span class="mono">${esc(id)}</span> 这条记录。<br>
+      贡献者要先登记在 <span class="mono">data/people.json</span>，条目才能署他的名。</div>`;
+    return;
+  }
+
+  if (p.system) {
+    const own = events.filter((ev) => (ev.credits || []).some((c) => c.by === p.id));
+    cv.setHighlight(own.length ? own.map((e) => e.id) : null);
+    dirty = true;
+    el.panelBody.innerHTML = `
+      <div class="p-kicker">来源说明 · Provenance</div>
+      <h3 class="p-name">${esc(p.name)}</h3>
+      <div class="p-sub">这不是一个人，是一个来源标记</div>
+      <div class="p-sec"><p>${esc(p.note || '')}</p></div>
+      <div class="p-sec">
+        <h4>它起草了什么</h4>
+        <ul class="p-works">${(p.works || []).map((w) => `<li>${esc(w)}</li>`).join('')}</ul>
+        <p style="margin-top:12px">现有所涉条目 <b class="mono">${own.length}</b> 条，已在星图上高亮。</p>
+      </div>
+      <div class="p-sec">
+        <h4>为什么不署给某个人</h4>
+        <p>把 AI 的产出记成某个人的名字，等于让他替没核过的内容背书。
+        这类条目要等真人认领、补上出处之后，才算被点亮，才开始计分。</p>
+      </div>`;
+    return;
+  }
+
+  const rec = personRecord(events, id);
+  // 一条都没有时不压暗：整幅全黑会像渲染失败，而这件事文字已经说明白了
+  cv.setHighlight(rec.eventIds.size ? rec.eventIds : null);
+  dirty = true;
+
+  const joined = p.joined ? `${esc(p.joined)} 加入` : '';
+  const gh = p.github
+    ? `<a href="https://github.com/${esc(p.github)}" target="_blank" rel="noopener">@${esc(p.github)}</a>`
+    : '未绑定 GitHub';
+  const roles = (p.roles || []).map((r) => `<span class="p-role">${esc(r)}</span>`).join('');
+
+  const works = (p.works || []).length
+    ? `<div class="p-sec">
+         <h4>署名之外的</h4>
+         <ul class="p-works">${p.works.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>
+         <p style="margin-top:10px">这些不进积分——积分只算条目上的可核查动作。</p>
+       </div>`
+    : '';
+
+  const zeroNote = rec.score === 0
+    ? `<div class="p-empty">还没有可计分的行为。积分只认条目上的事：新增一条、补一条出处、纠一个错。</div>`
+    : '';
+
+  el.panelBody.innerHTML = `
+    <div class="p-kicker">贡献者 · Contributor</div>
+    <h3 class="p-name">${esc(p.name)}</h3>
+    <div class="p-sub">${gh}<br>${joined}</div>
+    ${roles ? `<div class="p-roles">${roles}</div>` : ''}
+
+    <div class="p-score">
+      <span class="p-score-n">${rec.score}</span>
+      <span class="p-score-u">分</span>
+      <span class="p-score-cap">按 docs/03 §4 定价实算</span>
+    </div>
+    <div class="p-bars">${scoreBars(rec.totals)}</div>
+    ${zeroNote}
+
+    <div class="p-sec">
+      <h4>我的星图</h4>
+      <p>${rec.eventIds.size
+        ? `点亮了 <b class="mono">${rec.eventIds.size}</b> 颗，整幅星图共 ${events.length} 颗。左边星图上亮的那些就是。`
+        : `一颗都还没有。整幅星图共 ${events.length} 颗，目前全部由 AI 起草、还没有人认领。`}</p>
+      <div class="p-ledger">${ledgerRows(rec.ledger, '还没有可计分的条目。')}</div>
+    </div>
+    ${works}
+    <div class="p-sec">
+      <h4>怎么算分</h4>
+      <p>补一条有效出处 20 分，纠一个错 30 分，新增一条 10 分——补证据比堆数据值钱。
+      经 AI 预审直发、没过人眼的，新增只算 3 分。</p>
+    </div>`;
+}
+
+function renderMe() {
+  const s = store.stats(events.length);
+  const readIds = store.readIds();
+  const favIds = store.favorites();
+
+  cv.setHighlight(readIds.length ? readIds : null);
+  dirty = true;
+
+  const favs = favIds.map((id) => events.find((e) => e.id === id)).filter(Boolean);
+  const last = store.data.lastRead
+    ? events.find((e) => e.id === store.data.lastRead) || null
+    : null;
+
+  el.panelBody.innerHTML = `
+    <div class="p-kicker">我的观测台 · Observatory</div>
+    <h3 class="p-name">尚未署名的人</h3>
+    <div class="p-sub">存在这台设备上，不上传、不需要登录</div>
+
+    <div class="p-stats">
+      <div class="p-stat"><b>${s.favorites}</b><i>收藏</i></div>
+      <div class="p-stat"><b>${s.read}</b><i>读过</i></div>
+      <div class="p-stat"><b>${s.coverage}%</b><i>覆盖</i></div>
+    </div>
+
+    ${last ? `<div class="p-sec">
+        <h4>上次读到</h4>
+        <div class="p-ledger">
+          <button class="p-row" data-ev="${esc(last.slug)}">
+            <span class="p-row-tag">续读</span>
+            <span class="p-row-name">${esc(last._title)}</span>
+            <span class="p-row-meta">${esc(fmtYear(evRange(last).point))}</span>
+          </button>
+        </div>
+      </div>` : ''}
+
+    <div class="p-sec">
+      <h4>收藏（${favs.length}）</h4>
+      <div class="p-ledger">${favs.length
+        ? favs.map((ev) => `<button class="p-row" data-ev="${esc(ev.slug)}">
+            <span class="p-row-tag" style="color:var(--brass)">★</span>
+            <span class="p-row-name">${esc(ev._title)}</span>
+            <span class="p-row-meta">${esc(fmtYear(evRange(ev).point))}</span>
+          </button>`).join('')
+        : '<div class="p-empty">还没有收藏。点开任意一颗星，下面有「收进我的观测台」。</div>'}</div>
+    </div>
+
+    <div class="p-sec">
+      <h4>这台设备</h4>
+      <p>第 <b class="mono">${s.visits}</b> 次打开${store.data.firstSeen ? `，第一次是 ${esc(store.data.firstSeen)}` : ''}。
+      记录只在这台设备上，换设备不会跟过去——因为我们没有账号，也不想要。</p>
+      <button class="p-act" data-act="clear">清空本机记录</button>
+    </div>
+
+    <div class="p-sec">
+      <h4>想留下点东西？</h4>
+      <p>观测台只是读。要让自己的名字出现在星上，得去提交条目或补出处——
+      每一条被采纳的贡献都会永久署在对应的星上。</p>
+      <button class="p-act" data-act="crew">看看现在有谁</button>
+    </div>`;
+}
+
+function renderCrew() {
+  cv.setHighlight(null);
+  dirty = true;
+
+  const board = leaderboard(events, people.humans);
+
+  const rows = board.map((b) => {
+    const roles = (b.person.roles || []).join(' · ');
+    const sub = [roles, b.eventIds.size ? `${b.eventIds.size} 条` : '尚无条目'].filter(Boolean).join(' · ');
+    return `<button class="p-crew-row" data-person="${esc(b.person.id)}">
+        <span>
+          <span class="p-crew-n">${esc(b.person.name)}</span>
+          <div class="p-crew-r">${esc(sub)}</div>
+        </span>
+        <span class="p-crew-s">${b.score}</span>
+      </button>`;
+  }).join('');
+
+  el.panelBody.innerHTML = `
+    <div class="p-kicker">贡献者名录 · Contributors</div>
+    <h3 class="p-name">${board.length} 人</h3>
+    <div class="p-sub">在册 ${events.length} 条 · 按积分排序</div>
+
+    <div class="p-sec">
+      <div class="p-crew">${rows}</div>
+    </div>
+
+    <div class="p-sec">
+      <h4>这份名单为什么这么短</h4>
+      <p>现有 ${events.length} 条全部由 AI 起草，出处还没逐条核实，所以一条都不计分——
+      计分要有人认领。这个位置空着，是在等第一个来补出处的人。</p>
+      <p style="margin-top:10px">名单不排总榜，按季度重排，冷门分区单独列。理由见
+      <a href="https://github.com/LINLIN701/history-galaxy/blob/main/docs/03-%E8%B4%A1%E7%8C%AE%E4%B8%8E%E5%AE%A1%E6%A0%B8%E8%A7%84%E5%88%99.md"
+         target="_blank" rel="noopener" style="color:var(--brass)">docs/03</a>。</p>
+    </div>`;
+}
+
+/* ---------- 路由 ---------- */
+
+function route(hash, push) {
+  let m;
+  if ((m = hash.match(/#\/u\/([\w-]+)/))) return openPanel('person', m[1], push);
+  if (hash === '#/me') return openPanel('me', null, push);
+  if (hash === '#/crew') return openPanel('crew', null, push);
+  // 深链到某一颗星时不要清掉 hash，否则刷新会丢
+  if (hash.startsWith('#/e/')) { closePanel(false); return; }
+  closePanel(true);
+}
 
 /* ---------- 工具 ---------- */
 
@@ -675,8 +1032,18 @@ async function boot() {
     return;
   }
 
+  // 注册表读不到不该让整站瘫掉：星图是主体，署名是附加层
+  try {
+    people = await loadPeople('../data');
+  } catch (e) {
+    console.warn('贡献者注册表未加载，署名与名录将不可用：', e);
+  }
+
   el.loading.classList.add('hide');
   setTimeout(() => { el.loading.style.display = 'none'; }, 480);
+
+  store.visit();
+  store.onChange(() => { if (panelMode === 'me') renderMe(); });
 
   // 深链：#/e/<slug> —— 首屏直接落位，不做动画（避免加载时整屏飞动）
   const m = location.hash.match(/#\/e\/([\w-]+)/);
@@ -690,7 +1057,12 @@ async function boot() {
       view.uc = clampUc(u, view.us);
       if (prec !== 'DAY') openDrawer(ev);
     }
+  } else if (/^#\/(u\/[\w-]+|me|crew)$/.test(location.hash)) {
+    route(location.hash, false);
   }
+
+  window.addEventListener('hashchange', () => route(location.hash, false));
+
   dirty = true;
   requestAnimationFrame(loop);
 

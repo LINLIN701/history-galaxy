@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>历史银河 · History Galaxy</title>
 <meta name="description" content="把人类全部可考的历史，放进一张可以缩放到「一天」的星空里。全部开源，永久免费。" />
-<link rel="stylesheet" href="./css/app.css?v=6" />
+<link rel="stylesheet" href="./css/app.css?v=11" />
 </head>
 <body>
 
@@ -49,7 +49,22 @@
     <span class="meta-item"><i>收录</i><b id="stat-count" class="mono">—</b></span>
     <span class="meta-item"><i>视野</i><b id="stat-span" class="mono">—</b></span>
   </div>
+
+  <nav class="nav" aria-label="个人与贡献">
+    <button id="nav-me" class="nav-btn" title="我的观测台（M）">
+      <span class="nav-ico">◎</span><span class="nav-label">观测台</span>
+    </button>
+    <button id="nav-crew" class="nav-btn" title="贡献者名录">
+      <span class="nav-ico">✦</span><span class="nav-label">贡献者</span>
+    </button>
+  </nav>
 </header>
+
+<!-- 侧面板：贡献者主页 / 观测台 / 名录，共用一块，内容由 JS 填 -->
+<aside id="panel" class="panel" aria-hidden="true">
+  <button id="panel-close" class="panel-close" title="关闭（Esc）">✕</button>
+  <div id="panel-body" class="panel-body"></div>
+</aside>
 
 <div class="shell" id="shell">
 
@@ -127,6 +142,6 @@
   </main>
 </div>
 
-<script type="module" src="./js/app.js?v=8"></script>
+<script type="module" src="./js/app.js?v=11"></script>
 </body>
 </html>

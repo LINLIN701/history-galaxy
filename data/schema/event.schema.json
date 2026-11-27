@@ -288,6 +288,25 @@
         "global"
       ]
     },
+    "regions": {
+      "type": "array",
+      "description": "仅 region=global 时使用：这条事件实际牵动了哪几栏，至少 2 项。留给弧线层绘制用。",
+      "items": {
+        "enum": [
+          "ea",
+          "sea",
+          "sa",
+          "inner",
+          "wa-na",
+          "eu-med",
+          "ssa",
+          "am",
+          "oceania"
+        ]
+      },
+      "minItems": 2,
+      "uniqueItems": true
+    },
     "civilizations": {
       "type": "array",
       "items": {
@@ -393,24 +412,41 @@
         }
       }
     },
-    "regions": {
+    "credits": {
       "type": "array",
-      "description": "仅 region=global 时使用：这条事件实际牵动了哪几栏，至少 2 项。留给弧线层绘制用。",
+      "description": "这条是谁做了什么。只写 by（data/people.json 里的 id），显示名查那张表。积分不在数据里存快照：前端按 docs/03 §4 的定价表实算，改动价只改一处。",
       "items": {
-        "enum": [
-          "ea",
-          "sea",
-          "sa",
-          "inner",
-          "wa-na",
-          "eu-med",
-          "ssa",
-          "am",
-          "oceania"
-        ]
-      },
-      "minItems": 2,
-      "uniqueItems": true
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "by",
+          "role",
+          "at"
+        ],
+        "properties": {
+          "by": {
+            "type": "string",
+            "description": "data/people.json 中的 id"
+          },
+          "role": {
+            "enum": [
+              "author",
+              "verify",
+              "correct",
+              "curate"
+            ],
+            "description": "author=新增条目 / verify=补出处或校验字段 / correct=纠错 / curate=策展专题路线"
+          },
+          "at": {
+            "type": "string",
+            "format": "date"
+          },
+          "note": {
+            "type": "string",
+            "description": "一句话说明这次做了什么，会显示在个人主页的流水账上"
+          }
+        }
+      }
     }
   }
 }

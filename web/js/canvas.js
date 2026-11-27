@@ -32,6 +32,7 @@ export class CanvasView {
     this.hits = [];
     this.hover = null;
     this.cands = [];
+    this.highlight = null;   // Set<id>：只看某人的星时，其余压暗但不消失
     this.bgStars = makeStars(900);
     this.scanCurrent = 0;
     this.scanTarget = 0;
@@ -48,7 +49,7 @@ export class CanvasView {
     this.canvas.width = Math.round(this.w * dpr);
     this.canvas.height = Math.round(this.h * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    // 窄屏不做七列并置——430px 除以 7 只剩 54px，任何字都放不下。
+    // 窄屏不做九栏并置——430px 除以 9 只剩 47px，任何字都放不下。
     // 改成一条中轴的单列时间轴，区域信息由颜色和顶部图例承载。
     this.mobile = this.w < 760;
     this.plot = {
@@ -66,6 +67,20 @@ export class CanvasView {
   setEvents(events) { this.events = events; }
   setFilter(fn) { this.filter = fn; }
   setView(uc, us) { this.uc = uc; this.us = us; }
+
+  /**
+   * 只看一部分星。其余的不隐藏——全隐了就看不出「这个人的星在整幅星图里有多稀少」，
+   * 那才是这页真正要说的话。压到 0.1 左右：还在，但退成背景。
+   */
+  setHighlight(ids) {
+    this.highlight = ids ? new Set(ids) : null;
+  }
+
+  /** 不做「高亮某人」时，把压暗系数当成 1 */
+  dimFactor(ev) {
+    if (!this.highlight) return 1;
+    return this.highlight.has(ev.id) ? 1 : 0.09;
+  }
 
   /** 扫描线目标位置（屏幕坐标）；不传则回到视野中心 */
   setScan(y) {
@@ -499,6 +514,9 @@ export class CanvasView {
       const hh = Math.max(2, yB - yA);
       const ex = p.x;
 
+      ctx.save();
+      ctx.globalAlpha = this.dimFactor(ev);
+
       const gx = ctx.createLinearGradient(ex - 4, 0, ex + 4, 0);
       gx.addColorStop(0, hexA(color, 0));
       gx.addColorStop(0.5, hexA(color, 0.11));
@@ -518,6 +536,7 @@ export class CanvasView {
       ctx.restore();
 
       this.hits.push({ x: ex, y: (yA + yB) / 2, r: Math.max(10, hh / 2), ev, shape: 'bar' });
+      ctx.restore();
     }
 
     for (const ev of this.events) {
@@ -534,6 +553,12 @@ export class CanvasView {
       const color = regionMeta(ev.region).color;
       const ex = p.x;
       const rad = p.rad;
+
+      // 只看一个人的星时，其余压成背景。不隐藏：一片空白说明不了「他点亮了多少」
+      const alpha0 = this.dimFactor(ev);
+      const dimmed = alpha0 < 1;
+      ctx.save();
+      ctx.globalAlpha = alpha0;
 
       // 光晕 = 时间不确定度
       const uncPx = Math.min(60, Math.abs(r.to - r.from) / Math.max(yPerPx, 1e-9) / 2);
@@ -617,15 +642,17 @@ export class CanvasView {
         year: fmtYear(r.point),
         rank: ev.rank || 3,
         cross: !!p.cross,
+        dim: dimmed,
         colLeft: c.x, colRight: c.x + c.w,
       });
+      ctx.restore();
     }
   }
 
   /**
    * 标签：两行制 —— 名字在上、纪年在下。
    *
-   * 七列加侧栏之后每列只剩约 150px，单行「名字 + 年份」会被截成
+   * 九栏加侧栏之后每列只剩约 110px，单行「名字 + 年份」会被截成
    * 「阿波罗 11 …」。两行制让名字独占一行，并允许向左/右各溢出半列——
    * 相邻列的星在自己列的中心，所以溢出不会撞上星，只会压在空白处。
    * 真正的冲突用矩形占位检测解决：同高且水平区间重叠就不画。
@@ -656,6 +683,7 @@ export class CanvasView {
 
     for (const c of sorted) {
       if (drawn >= maxLabels) break;
+      if (c.dim) continue;                 // 压暗的星不配标签，否则一片字盖住背景
       if (wide && c.rank < 3) continue;
 
       const gap = 11;
