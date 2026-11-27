@@ -114,6 +114,7 @@ export class CanvasView {
     this.drawNebula();
     this.drawColumns();
     this.drawTicks();
+    this.computeLayout();
     this.drawClusterGlow();
     this.drawFocus();
     this.drawEvents();
@@ -222,7 +223,7 @@ export class CanvasView {
 
       const g = ctx.createLinearGradient(c.x, 0, c.x + c.w, 0);
       g.addColorStop(0, hexA(r.color, 0.0));
-      g.addColorStop(0.5, hexA(r.color, 0.055));
+      g.addColorStop(0.5, hexA(r.color, 0.075));
       g.addColorStop(1, hexA(r.color, 0.0));
       ctx.fillStyle = g;
       ctx.fillRect(c.x, y, c.w, h);
@@ -230,7 +231,7 @@ export class CanvasView {
       if (i > 0) {
         ctx.save();
         ctx.setLineDash([1, 3]);
-        ctx.strokeStyle = 'rgba(198, 161, 91, 0.13)';
+        ctx.strokeStyle = 'rgba(198, 161, 91, 0.18)';
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(c.x + 0.5, y);
@@ -349,6 +350,62 @@ export class CanvasView {
     }
   }
 
+  /* ---------- 落点 ---------- */
+
+  /**
+   * 每颗星画在哪里。
+   *
+   * 纵向位置编码时间，不能动。横向不编码任何信息——它唯一的职责是「别挤」。
+   * 所以这里把整列宽度都交给散布用：按 id 的确定性哈希铺满列宽的 ±42%，
+   * 再对「同一列、时间相近」的点做一次横向推离，避免同一年代的几个事件
+   * 叠成一个墨点。
+   *
+   * 早先只散到 ±0.2 列宽，七列就变成七根竖线，看着像柱状图不像星图。
+   */
+  computeLayout() {
+    this.pos = new Map();
+    const days = spanInDays(this.uc, this.us);
+    const zoomBoost = clamp(1 + Math.log10(3650 / Math.max(days, 1)) * 0.16, 0.82, 2.1);
+    const byCol = new Map();
+
+    for (const ev of this.events) {
+      if (!this.filter(ev)) continue;
+      const y = this.uToY(yearToU(evRange(ev).point));
+      if (y < this.plot.y - 90 || y > this.plot.y + this.plot.h + 90) continue;
+      const col = clamp(ev._regionIndex, 0, REGIONS.length - 1);
+      const rad = clamp((1.8 + (ev.rank || 3) * 0.9) * zoomBoost, 1.8, 8.4);
+      if (!byCol.has(col)) byCol.set(col, []);
+      byCol.get(col).push({ ev, y, col, rad, x: 0 });
+    }
+
+    for (const [col, list] of byCol) {
+      const c = this.colX(col);
+      // 窄屏是一条中轴时间轴：点只落在轴的右侧，像从轴上甩出去的星屑，不压线
+      const mid = this.mobile ? c.cx + c.w * 0.33 : c.cx;
+      const half = this.mobile ? c.w * 0.19 : c.w * 0.38;
+      const lo = mid - half, hi = mid + half;
+
+      for (const it of list) it.x = mid + (it.ev._jx || 0) * half;
+
+      list.sort((a, b) => a.y - b.y);
+      for (let i = 0; i < list.length; i++) {
+        const a = list[i];
+        // 只和纵向 13px 内的近邻比：再远视觉上就是两颗独立的星
+        for (let k = i - 1; k >= 0; k--) {
+          const b = list[k];
+          if (a.y - b.y > 13) break;
+          const gap = a.rad + b.rad + 5;
+          const d = a.x - b.x;
+          if (Math.abs(d) >= gap) continue;
+          const dir = d === 0 ? ((a.ev._jx ?? 0) >= 0 ? 1 : -1) : Math.sign(d);
+          a.x = b.x + dir * gap;
+        }
+        a.x = clamp(a.x, lo, hi);
+        this.pos.set(a.ev.id, a);
+      }
+    }
+  }
+
   /* ---------- 聚合光斑 ---------- */
 
   drawClusterGlow() {
@@ -356,15 +413,15 @@ export class CanvasView {
     const buckets = new Map();
     for (const ev of this.events) {
       if (!this.filter(ev)) continue;
+      const p = this.pos.get(ev.id);
+      if (!p) continue;
       const r = evRange(ev);
-      const col = clamp(ev._regionIndex, 0, REGIONS.length - 1);
-      const colBox = this.colX(col);
-      const ex = colBox.cx + (ev._jx || 0) * colBox.w * evSpread(ev.rank);
-      const py = this.uToY(yearToU((r.from + r.to) / 2));
+      const col = p.col;
+      const py = p.y;
       if (py < this.plot.y || py > this.plot.y + this.plot.h) continue;
       const key = `${col}:${Math.round(py / 14)}`;
       const b = buckets.get(key) || { col, px: 0, py: 0, n: 0, color: regionMeta(ev.region).color };
-      b.n++; b.py += py; b.px += ex;
+      b.n++; b.py += py; b.px += p.x;
       buckets.set(key, b);
     }
     for (const b of buckets.values()) {
@@ -397,19 +454,19 @@ export class CanvasView {
       if (d < bestD) { bestD = d; best = ev; }
     }
     if (!best) return;
-    const col = clamp(best._regionIndex, 0, REGIONS.length - 1);
-    const c = this.colX(col);
-    const y = this.uToY(yearToU(evRange(best).point));
+    const p = this.pos.get(best.id);
+    if (!p) return;
+    const y = p.y;
     const color = regionMeta(best.region).color;
     const strength = days < 2 ? 1 : days < 40 ? 0.72 : 0.4;
     const rad = Math.min(this.plot.w * 0.5, 400) * (0.7 + strength * 0.3);
-    const g = this.ctx.createRadialGradient(c.cx, y, 0, c.cx, y, rad);
+    const g = this.ctx.createRadialGradient(p.x, y, 0, p.x, y, rad);
     g.addColorStop(0, hexA(color, 0.16 * strength));
     g.addColorStop(0.38, hexA(color, 0.055 * strength));
     g.addColorStop(1, hexA(color, 0));
     this.ctx.fillStyle = g;
     this.ctx.beginPath();
-    this.ctx.arc(c.cx, y, rad, 0, Math.PI * 2);
+    this.ctx.arc(p.x, y, rad, 0, Math.PI * 2);
     this.ctx.fill();
   }
 
@@ -424,6 +481,8 @@ export class CanvasView {
     // 长程过程：细虚线 + 极淡带
     for (const ev of this.events) {
       if (!this.filter(ev)) continue;
+      const p = this.pos.get(ev.id);
+      if (!p) continue;
       const r = evRange(ev);
       const longSpan = r.years >= 60 || ev.kind === 'process';
       if (!longSpan) continue;
@@ -431,11 +490,9 @@ export class CanvasView {
       const yA = this.uToY(yearToU(r.to));
       const yB = this.uToY(yearToU(r.from));
       if (yB < this.plot.y - 40 || yA > this.plot.y + this.plot.h + 40) continue;
-      const col = clamp(ev._regionIndex, 0, REGIONS.length - 1);
-      const c = this.colX(col);
       const color = regionMeta(ev.region).color;
       const hh = Math.max(2, yB - yA);
-      const ex = c.cx + (ev._jx || 0) * (this.mobile ? 6 : c.w * evSpread(ev.rank));
+      const ex = p.x;
 
       const gx = ctx.createLinearGradient(ex - 4, 0, ex + 4, 0);
       gx.addColorStop(0, hexA(color, 0));
@@ -460,17 +517,16 @@ export class CanvasView {
 
     for (const ev of this.events) {
       if (!this.filter(ev)) continue;
+      const p = this.pos.get(ev.id);
+      if (!p) continue;
       const r = evRange(ev);
-      const y = this.uToY(yearToU(r.point));
+      const y = p.y;
       if (y < this.plot.y - 30 || y > this.plot.y + this.plot.h + 30) continue;
 
-      const col = clamp(ev._regionIndex, 0, REGIONS.length - 1);
-      const c = this.colX(col);
+      const c = this.colX(p.col);
       const color = regionMeta(ev.region).color;
-      const ex = c.cx + (ev._jx || 0) * (this.mobile ? 7 : c.w * evSpread(ev.rank));
-
-      const zoomBoost = clamp(1 + Math.log10(3650 / Math.max(spanInDays(this.uc, this.us), 1)) * 0.16, 0.82, 2.1);
-      const rad = clamp((1.8 + ev.rank * 0.9) * zoomBoost, 1.8, 8.4);
+      const ex = p.x;
+      const rad = p.rad;
 
       // 光晕 = 时间不确定度
       const uncPx = Math.min(60, Math.abs(r.to - r.from) / Math.max(yPerPx, 1e-9) / 2);
@@ -536,7 +592,7 @@ export class CanvasView {
 
       this.hits.push({ x: ex, y, r: Math.max(9, rad + 4), ev, shape: 'dot' });
       this.cands.push({
-        cx: ex, y, rad, col, color,
+        cx: ex, y, rad, col: p.col, color,
         title: ev._title || ev.slug,
         year: fmtYear(r.point),
         rank: ev.rank || 3,
@@ -568,34 +624,42 @@ export class CanvasView {
     ctx.textBaseline = 'alphabetic';
     const sorted = [...this.cands].sort((a, b) => b.rank - a.rank);
 
+    /** 按可用宽度截断；宽度不足 40px 就放弃（挤成两个字没有信息） */
+    const fit = (text, max) => {
+      if (max < 40) return null;
+      if (ctx.measureText(text).width <= max) return text;
+      let t = text;
+      while (t.length > 2 && ctx.measureText(t + '…').width > max) t = t.slice(0, -1);
+      return t + '…';
+    };
+
     for (const c of sorted) {
       if (drawn >= maxLabels) break;
       if (wide && c.rank < 3) continue;
 
       const gap = 11;
-      const canRight = c.cx + c.rad + gap + 26 < this.plot.x + this.plot.w;
-      const canLeft = c.cx - c.rad - gap - 26 > this.plot.x;
-      if (!canRight && !canLeft) continue;
-
-      ctx.font = `500 12px ${SERIF}`;
-      let label = c.title;
-      if (ctx.measureText(label).width > maxW) {
-        while (label.length > 2 && ctx.measureText(label + '…').width > maxW) label = label.slice(0, -1);
-        label += '…';
-      }
-      const w = ctx.measureText(label).width;
-
-      // 右侧优先，其次左侧；两边都要通过占位检测
-      let side = null, x1 = 0, x2 = 0;
       const rx = c.cx + c.rad + gap;
-      if (canRight && rx + w < this.plot.x + this.plot.w - 4 && free(placed, rx, rx + w, c.y)) {
-        side = 'right'; x1 = rx; x2 = rx + w;
-      } else {
-        const lx = c.cx - c.rad - gap;
-        if (canLeft && lx - w > this.plot.x + 4 && free(placed, lx - w, lx, c.y)) {
-          side = 'left'; x1 = lx - w; x2 = lx;
-        }
-      }
+      const lx = c.cx - c.rad - gap;
+      const spaceR = this.plot.x + this.plot.w - 4 - rx;
+      const spaceL = lx - (this.plot.x + 4);
+
+      // 先看哪边真放得下：右边够放一整行就优先右，否则用左边。
+      // （只按「离边界还有 26px」判断会导致窄屏上的字被屏幕边缘切掉。）
+      let side = null, x1 = 0, x2 = 0, label = null;
+      const trySide = (dir) => {
+        ctx.font = `500 12px ${SERIF}`;
+        const max = Math.min(maxW, dir > 0 ? spaceR : spaceL);
+        const t = fit(c.title, max);
+        if (!t) return false;
+        const tw = ctx.measureText(t).width;
+        const a = dir > 0 ? rx : lx - tw;
+        if (!free(placed, a, a + tw, c.y)) return false;
+        label = t; x1 = a; x2 = a + tw; side = dir > 0 ? 'right' : 'left';
+        return true;
+      };
+      const preferRight = spaceR >= Math.min(maxW, 96);
+      if (preferRight) { if (!trySide(1)) trySide(-1); }
+      else if (!trySide(-1)) trySide(1);
       if (!side) continue;
 
       const alpha = clampedAlpha(this.us, c.rank);
@@ -746,11 +810,6 @@ export class CanvasView {
 /* ---------- 工具 ---------- */
 
 function clamp(v, a, b) { return Math.min(b, Math.max(a, v)); }
-
-/** 列内横向散开幅度：越重要越靠中线 */
-function evSpread(rank) {
-  return clamp(0.27 - (rank || 3) * 0.022, 0.1, 0.27);
-}
 
 /** 同高且水平区间重叠 → 该位置不可用 */
 function free(placed, x1, x2, y) {
