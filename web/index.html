@@ -5,42 +5,69 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>历史银河 · History Galaxy</title>
 <meta name="description" content="把人类全部可考的历史，放进一张可以缩放到「一天」的星空里。全部开源，永久免费。" />
-<link rel="stylesheet" href="./css/app.css?v=3" />
+<link rel="stylesheet" href="./css/app.css?v=5" />
 </head>
 <body>
 
+<!-- 铜版纸质感：极细噪点，压在整页之下 -->
+<div class="grain" aria-hidden="true"></div>
+<div class="vignette" aria-hidden="true"></div>
+
+<!-- 仪器边框：四角标记 -->
+<div class="frame" aria-hidden="true">
+  <span class="frame-corner tl"></span>
+  <span class="frame-corner tr"></span>
+  <span class="frame-corner bl"></span>
+  <span class="frame-corner br"></span>
+</div>
+
 <header class="topbar">
   <div class="brand">
-    <span class="brand-mark"></span>
+    <svg class="brand-dial" viewBox="0 0 40 40" aria-hidden="true">
+      <circle cx="20" cy="20" r="18.2" fill="none" stroke="currentColor" stroke-width="0.7" opacity="0.5"/>
+      <circle cx="20" cy="20" r="13.4" fill="none" stroke="currentColor" stroke-width="0.5" opacity="0.26"/>
+      <path d="M20 1.8v4.4M20 33.8v4.4M1.8 20h4.4M33.8 20h4.4" stroke="currentColor" stroke-width="0.9" opacity="0.8"/>
+      <circle cx="20" cy="20" r="6.4" fill="none" stroke="currentColor" stroke-width="0.6" opacity="0.35"/>
+      <circle cx="20" cy="20" r="2.4" fill="currentColor"/>
+      <path d="M20 20 L28.6 11.4" stroke="currentColor" stroke-width="0.7" opacity="0.5"/>
+    </svg>
     <span class="brand-text">
       <span class="brand-name">历史银河</span>
-      <span class="brand-sub">HISTORY GALAXY</span>
+      <span class="brand-sub">HISTORY&nbsp;GALAXY</span>
     </span>
   </div>
 
+  <div class="topbar-rule" aria-hidden="true"></div>
+
   <div class="search-wrap">
-    <input id="search" type="search" placeholder="搜索事件、人物、年份…" autocomplete="off" spellcheck="false" />
+    <span class="search-icon" aria-hidden="true"></span>
+    <input id="search" type="search" placeholder="检索事件 · 人物 · 纪年" autocomplete="off" spellcheck="false" />
     <div id="search-results" class="results" hidden></div>
   </div>
 
   <div class="meta">
-    <span id="stat-count" class="dim mono">—</span>
-    <span class="meta-sep"></span>
-    <span id="stat-span" class="dim mono">—</span>
+    <span class="meta-item"><i>收录</i><b id="stat-count" class="mono">—</b></span>
+    <span class="meta-item"><i>视野</i><b id="stat-span" class="mono">—</b></span>
   </div>
 </header>
 
 <div class="shell" id="shell">
 
   <aside class="side" id="side">
-    <div class="side-head">
-      <span class="side-title">视野内</span>
-      <span class="side-count mono" id="side-count">—</span>
+    <div class="side-rail" aria-hidden="true">
+      <span class="rail-cn">星表</span>
+      <span class="rail-en">INDEX</span>
     </div>
-    <div class="side-scroll" id="side-list"></div>
-    <button class="side-collapse" id="side-toggle" title="收起星表（[）">
-      <span>◀</span> 收起
-    </button>
+    <div class="side-main">
+      <div class="side-head">
+        <span class="side-title">此刻在册</span>
+        <span class="side-count mono" id="side-count">—</span>
+      </div>
+      <div class="side-scroll" id="side-list"></div>
+      <button class="side-collapse" id="side-toggle" title="收起星表（[）">
+        <span>◀</span> 收起
+      </button>
+    </div>
   </aside>
 
   <button class="side-open" id="side-open" title="展开星表（[）" hidden>▶</button>
@@ -48,14 +75,23 @@
   <main id="stage">
     <canvas id="sky"></canvas>
 
+    <!-- 窄屏没有七列可对照，用一行色标交代区域 -->
+    <div class="legend" id="legend" aria-hidden="true"></div>
+
+    <!-- 时间切片：扫描线右端的年份读数 -->
+    <div class="scan-readout" id="scan-readout" hidden>
+      <span class="scan-year" id="scan-year">—</span>
+      <span class="scan-hint" id="scan-hint">此刻，各地同时在发生什么</span>
+    </div>
+
     <div id="hint" class="hint">
-      滚轮上下浏览 · Ctrl + 滚轮缩放 · 点击星点查看
+      滚轮浏览 · Ctrl 缩放 · 指针横切
     </div>
 
     <div class="zoom">
       <button id="zoom-in" title="放大（Ctrl + 滚轮）">+</button>
       <button id="zoom-out" title="缩小（Ctrl + 滚轮）">−</button>
-      <button id="zoom-reset" title="回到全史（0）">◎</button>
+      <button id="zoom-reset" title="回到全史">◎</button>
     </div>
 
     <div id="pills" class="pills"></div>
@@ -67,7 +103,8 @@
 
     <div id="daily" class="daily" hidden>
       <div class="daily-card">
-        <div class="daily-kicker">这一天，全世界只有这一颗星</div>
+        <div class="daily-orn" aria-hidden="true"><span></span><i>✦</i><span></span></div>
+        <div class="daily-kicker">此一日 · 全世界只有这一颗星</div>
         <h2 id="daily-title"></h2>
         <div id="daily-time" class="daily-time mono"></div>
         <p id="daily-summary"></p>
@@ -82,7 +119,7 @@
     <div id="loading" class="loading">
       <div class="loading-inner">
         <div class="spinner"></div>
-        <div>正在读取星图…</div>
+        <div class="loading-text">正在展开星图</div>
       </div>
     </div>
 
@@ -90,6 +127,6 @@
   </main>
 </div>
 
-<script type="module" src="./js/app.js?v=3"></script>
+<script type="module" src="./js/app.js?v=5"></script>
 </body>
 </html>

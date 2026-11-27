@@ -3,13 +3,14 @@
  */
 
 export const REGIONS = [
-  { id: 'ea', zh: '东亚', short: '东亚', color: '#F59E0B' },
-  { id: 'eu-med', zh: '欧洲与地中海', short: '欧洲', color: '#38BDF8' },
-  { id: 'wa-na', zh: '西亚与北非', short: '西亚', color: '#FB7185' },
-  { id: 'sa', zh: '南亚', short: '南亚', color: '#A78BFA' },
-  { id: 'am', zh: '美洲', short: '美洲', color: '#34D399' },
-  { id: 'oceania', zh: '大洋洲', short: '大洋', color: '#F472B6' },
-  { id: 'global', zh: '跨洲', short: '跨洲', color: '#CBD5E1' },
+  // 矿物颜料色，不用霓虹——这是一个印刷/仪器质感的产品
+  { id: 'ea', zh: '东亚', short: '东亚', color: '#C4553A' },
+  { id: 'eu-med', zh: '欧洲与地中海', short: '欧洲', color: '#3E8F86' },
+  { id: 'wa-na', zh: '西亚与北非', short: '西亚', color: '#A34A5E' },
+  { id: 'sa', zh: '南亚', short: '南亚', color: '#4A6FA5' },
+  { id: 'am', zh: '美洲', short: '美洲', color: '#5D8B63' },
+  { id: 'oceania', zh: '大洋洲', short: '大洋', color: '#94769B' },
+  { id: 'global', zh: '跨洲', short: '跨洲', color: '#8A93A3' },
 ];
 
 export const CATEGORIES = [
@@ -44,6 +45,7 @@ export async function loadAll(base = '../data') {
         _title: pickText(ev.title),
         _summary: pickText(ev.summary),
         _regionIndex: REGIONS.findIndex((x) => x.id === ev.region),
+        _jx: jitter(ev.id),
       }));
       return { meta: m, events };
     })
@@ -76,4 +78,20 @@ export function findEvent(events, key) {
     events.find((e) => e._title.toLowerCase().includes(k)) ||
     null
   );
+}
+
+
+/**
+ * 确定性抖动（-1..1）。
+ *
+ * 同一区域的事件如果都画在列中线上，密集年代会连成一根柱子，看着像柱状图。
+ * 列内的横向位置不编码任何信息，所以可以让它散开，形成星团的宽度。
+ */
+function jitter(id) {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) {
+    h ^= id.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (((h >>> 0) % 2000) / 2000) * 2 - 1;
 }

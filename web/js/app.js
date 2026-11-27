@@ -6,7 +6,7 @@ import {
   yearToU, uToYear, spanInDays, solveSpan, snapSpan, U_MIN,
   fmtYear, fmtPrecise, evRange,
 } from './time.js';
-import { loadAll, findEvent, CATEGORIES, regionMeta, catLabel } from './data.js';
+import { loadAll, findEvent, CATEGORIES, REGIONS, regionMeta, catLabel } from './data.js';
 import { CanvasView } from './canvas.js';
 
 const $ = (id) => document.getElementById(id);
@@ -36,6 +36,8 @@ const el = {
   sideCount: $('side-count'),
   sideToggle: $('side-toggle'),
   sideOpen: $('side-open'),
+  scanReadout: $('scan-readout'),
+  scanYear: $('scan-year'),
 };
 
 let events = [];
@@ -129,12 +131,15 @@ function loop(now) {
     dirty = true;
     if (t >= 1) anim = null;
   }
+  if (cv && cv.stepScan()) dirty = true;
+
   if (dirty && cv) {
     dirty = false;
     cv.setView(view.uc, view.us);
     cv.setFilter(visible);
     cv.draw();
     updateStats();
+    updateScanReadout();
     updateDaily();
     renderSide();
   }
@@ -227,6 +232,19 @@ let sideTimer = null;
 function scheduleSide() {
   if (sideTimer) return;
   sideTimer = setTimeout(() => { sideTimer = null; renderSide(); }, 180);
+}
+
+/* ---------- 时间切片读数 ---------- */
+
+function updateScanReadout() {
+  const y = cv.scanCurrent;
+  const inPlot = y > cv.plot.y - 2 && y < cv.plot.y + cv.plot.h + 2;
+  el.scanReadout.hidden = !inPlot;
+  if (!inPlot) return;
+  el.scanReadout.style.top = y + 'px';
+  el.scanReadout.classList.toggle('active', cv.scanActive);
+  const label = fmtYear(cv.scanYear());
+  if (el.scanYear.textContent !== label) el.scanYear.textContent = label;
 }
 
 /* ---------- 每日一星 ---------- */
@@ -426,6 +444,18 @@ function closeResults() { el.results.hidden = true; }
 
 /* ---------- 分类胶囊 ---------- */
 
+function buildLegend() {
+  const box = $('legend');
+  if (!box) return;
+  box.innerHTML = '';
+  for (const r of REGIONS) {
+    const sp = document.createElement('span');
+    sp.className = 'legend-item';
+    sp.innerHTML = `<i style="background:${r.color};box-shadow:0 0 6px ${r.color}"></i>${r.zh}`;
+    box.appendChild(sp);
+  }
+}
+
 function buildPills() {
   const all = document.createElement('button');
   all.className = 'pill';
@@ -486,9 +516,16 @@ function bindInput() {
       el.hint.style.opacity = 0;
       return;
     }
+    // 时间切片：指针横移即切出同一时刻；触摸设备不跟随，避免手指挡住
+    if (e.pointerType !== 'touch') {
+      const py = e.clientY - rect.top;
+      cv.scanActive = true;
+      cv.setScan(Math.min(cv.plot.y + cv.plot.h - 1, Math.max(cv.plot.y, py)));
+    }
+
     const hit = cv.hitTest(e.clientX - rect.left, e.clientY - rect.top);
     cv.hover = hit;
-    el.canvas.style.cursor = hit ? 'pointer' : 'grab';
+    el.canvas.style.cursor = hit ? 'pointer' : 'crosshair';
     showTip(hit, e.clientX, e.clientY);
     dirty = true;
   });
@@ -502,7 +539,13 @@ function bindInput() {
       if (hit) selectEvent(hit.ev);
     }
   });
-  el.canvas.addEventListener('pointerleave', () => { cv.hover = null; dirty = true; hideTip(); });
+  el.canvas.addEventListener('pointerleave', () => {
+    cv.hover = null;
+    cv.scanActive = false;
+    cv.setScan(null);
+    dirty = true;
+    hideTip();
+  });
 
   // 双指缩放
   const pts = new Map();
@@ -606,6 +649,7 @@ function shortUrl(u) {
 
 async function boot() {
   cv = new CanvasView(el.canvas);
+  buildLegend();
   buildPills();
   bindInput();
 
@@ -649,6 +693,17 @@ async function boot() {
   }
   dirty = true;
   requestAnimationFrame(loop);
+
+  // 入场编排：扫描线从「现在」缓缓落到视野中心，把「横切同一时刻」演一遍
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  cv.scanTarget = cv.plot.y + cv.plot.h / 2;
+  if (calm) {
+    cv.scanCurrent = cv.scanTarget;
+  } else {
+    cv.scanCurrent = cv.plot.y + 2;
+    cv.scanEase = 0.045;
+    setTimeout(() => { cv.scanEase = 0.24; }, 2800);
+  }
 }
 
 boot();
