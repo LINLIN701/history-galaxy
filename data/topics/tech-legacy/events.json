@@ -1,0 +1,1251 @@
+{
+  "_warning": "由 ChronoAtlas/index.html 内联数据迁移而来（Gemini 起草），未经逐条核实，不得直接发布。",
+  "version": 1,
+  "events": [
+    {
+      "id": "E000101",
+      "slug": "apollo",
+      "kind": "point",
+      "title": {
+        "zh": "阿波罗 11 号登月与 ARPANET 诞生"
+      },
+      "summary": {
+        "zh": "人类首次踏足地球以外天体，同年秋 ARPANET 发出首条分组交换信息，共同开启航天与全球互联网信息时代。"
+      },
+      "time": {
+        "start": {
+          "astronomical_year": 1969,
+          "month": null,
+          "day": null,
+          "earliest": 1969,
+          "latest": 1969,
+          "precision": "YEAR",
+          "raw": "1969 年 7 月 20 日 / 10 月 29 日",
+          "calendar": "unspecified"
+        },
+        "end": null
+      },
+      "places": [],
+      "region": "am",
+      "civilizations": [
+        "美洲"
+      ],
+      "categories": [
+        "tech"
+      ],
+      "rank": 4,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": {
+        "created_by": null,
+        "created_at": "2026-11-27",
+        "ai_assisted": true,
+        "ai_model": "Gemini（经 v2.0 设计书原型）",
+        "prompt_version": "legacy-v2.0",
+        "topic": "tech-legacy"
+      }
+    },
+    {
+      "id": "E000102",
+      "slug": "watt",
+      "kind": "point",
+      "title": {
+        "zh": "瓦特改良蒸汽机推动工业革命"
+      },
+      "summary": {
+        "zh": "詹姆斯·瓦特引入分离式冷凝器大幅提升热效率，使蒸汽机普及于工厂、矿山与交通，人类迈入化石能源工业时代。"
+      },
+      "time": {
+        "start": {
+          "astronomical_year": 1769,
+          "month": null,
+          "day": null,
+          "earliest": 1769,
+          "latest": 1776,
+          "precision": "YEAR",
+          "raw": "1769 年英国分离式冷凝器专利",
+          "calendar": "unspecified"
+        },
+        "end": null
+      },
+      "places": [],
+      "region": "eu-med",
+      "civilizations": [
+        "欧洲与地中海"
+      ],
+      "categories": [
+        "tech"
+      ],
+      "rank": 4,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": {
+        "created_by": null,
+        "created_at": "2026-11-27",
+        "ai_assisted": true,
+        "ai_model": "Gemini（经 v2.0 设计书原型）",
+        "prompt_version": "legacy-v2.0",
+        "topic": "tech-legacy"
+      }
+    },
+    {
+      "id": "E000103",
+      "slug": "newton",
+      "kind": "point",
+      "title": {
+        "zh": "牛顿发表《自然哲学的数学原理》"
+      },
+      "summary": {
+        "zh": "牛顿提出万有引力定律与经典力学三大定律，用统一数学框架解释天体与地面运动，标志着近代科学革命的顶峰。"
+      },
+      "time": {
+        "start": {
+          "astronomical_year": 1687,
+          "month": null,
+          "day": null,
+          "earliest": 1687,
+          "latest": 1687,
+          "precision": "YEAR",
+          "raw": "1687 年 7 月 5 日（伦敦皇家学会）",
+          "calendar": "unspecified"
+        },
+        "end": null
+      },
+      "places": [],
+      "region": "eu-med",
+      "civilizations": [
+        "欧洲与地中海"
+      ],
+      "categories": [
+        "tech"
+      ],
+      "rank": 4,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": {
+        "created_by": null,
+        "created_at": "2026-11-27",
+        "ai_assisted": true,
+        "ai_model": "Gemini（经 v2.0 设计书原型）",
+        "prompt_version": "legacy-v2.0",
+        "topic": "tech-legacy"
+      }
+    },
+    {
+      "id": "E000104",
+      "slug": "manila",
+      "kind": "point",
+      "title": {
+        "zh": "马尼拉大帆船贸易开启"
+      },
+      "summary": {
+        "zh": "西班牙建立马尼拉贸易港，美洲白银横跨太平洋直接换取明朝丝绸与瓷器，形成首个真正环绕地球的贸易闭环。"
+      },
+      "time": {
+        "start": {
+          "astronomical_year": 1571,
+          "month": null,
+          "day": null,
+          "earliest": 1571,
+          "latest": 1571,
+          "precision": "YEAR",
+          "raw": "明隆庆五年（隆庆开关后）",
+          "calendar": "unspecified"
+        },
+        "end": null
+      },
+      "places": [],
+      "region": "ea",
+      "civilizations": [
+        "东亚"
+      ],
+      "categories": [
+        "economy"
+      ],
+      "rank": 3,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": {
+        "created_by": null,
+        "created_at": "2026-11-27",
+        "ai_assisted": true,
+        "ai_model": "Gemini（经 v2.0 设计书原型）",
+        "prompt_version": "legacy-v2.0",
+        "topic": "tech-legacy"
+      }
+    },
+    {
+      "id": "E000105",
+      "slug": "potosi",
+      "kind": "point",
+      "title": {
+        "zh": "波托西银矿开采与全球白银流"
+      },
+      "summary": {
+        "zh": "安第斯山脉波托西巨型银矿大规模开采，美洲白银成为串联欧洲、美洲与东亚贸易的硬通货。"
+      },
+      "time": {
+        "start": {
+          "astronomical_year": 1545,
+          "month": null,
+          "day": null,
+          "earliest": 1545,
+          "latest": 1545,
+          "precision": "YEAR",
+          "raw": "西班牙秘鲁总督辖区档案",
+          "calendar": "unspecified"
+        },
+        "end": null
+      },
+      "places": [],
+      "region": "am",
+      "civilizations": [
+        "美洲"
+      ],
+      "categories": [
+        "economy"
+      ],
+      "rank": 3,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": {
+        "created_by": null,
+        "created_at": "2026-11-27",
+        "ai_assisted": true,
+        "ai_model": "Gemini（经 v2.0 设计书原型）",
+        "prompt_version": "legacy-v2.0",
+        "topic": "tech-legacy"
+      }
+    },
+    {
+      "id": "E000106",
+      "slug": "columbus",
+      "kind": "point",
+      "title": {
+        "zh": "哥伦布抵达美洲与哥伦布大交换"
+      },
+      "summary": {
+        "zh": "新旧大陆永久连通，引发物种、农作物、白银、人口与病原体的全球大交换，现代意义上的全球史正式开启。"
+      },
+      "time": {
+        "start": {
+          "astronomical_year": 1492,
+          "month": null,
+          "day": null,
+          "earliest": 1492,
+          "latest": 1492,
+          "precision": "YEAR",
+          "raw": "1492 年 10 月 12 日（儒略历）",
+          "calendar": "unspecified"
+        },
+        "end": null
+      },
+      "places": [],
+      "region": "am",
+      "civilizations": [
+        "美洲"
+      ],
+      "categories": [
+        "economy",
+        "geo"
+      ],
+      "rank": 4,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": {
+        "created_by": null,
+        "created_at": "2026-11-27",
+        "ai_assisted": true,
+        "ai_model": "Gemini（经 v2.0 设计书原型）",
+        "prompt_version": "legacy-v2.0",
+        "topic": "tech-legacy"
+      }
+    },
+    {
+      "id": "E000107",
+      "slug": "gutenberg",
+      "kind": "point",
+      "title": {
+        "zh": "古登堡金属活字印刷术普及"
+      },
+      "summary": {
+        "zh": "约翰内斯·古登堡结合金属活字、油性油墨与压印机，引爆欧洲信息革命，加速了宗教改革与科学革命。"
+      },
+      "time": {
+        "start": {
+          "astronomical_year": 1450,
+          "month": null,
+          "day": null,
+          "earliest": 1440,
+          "latest": 1455,
+          "precision": "DECADE",
+          "raw": "美因茨《古登堡圣经》印制时期",
+          "calendar": "unspecified"
+        },
+        "end": null
+      },
+      "places": [],
+      "region": "eu-med",
+      "civilizations": [
+        "欧洲与地中海"
+      ],
+      "categories": [
+        "tech"
+      ],
+      "rank": 4,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": {
+        "created_by": null,
+        "created_at": "2026-11-27",
+        "ai_assisted": true,
+        "ai_model": "Gemini（经 v2.0 设计书原型）",
+        "prompt_version": "legacy-v2.0",
+        "topic": "tech-legacy"
+      }
+    },
+    {
+      "id": "E000108",
+      "slug": "black-death",
+      "kind": "point",
+      "title": {
+        "zh": "黑死病沿欧亚商路爆发"
+      },
+      "summary": {
+        "zh": "鼠疫沿蒙古帝国贯通的欧亚贸易网迅速蔓延至西亚、北非与欧洲，重塑了欧洲劳动力结构并间接催生文艺复兴。"
+      },
+      "time": {
+        "start": {
+          "astronomical_year": 1347,
+          "month": null,
+          "day": null,
+          "earliest": 1346,
+          "latest": 1353,
+          "precision": "YEAR",
+          "raw": "公元 1347 年（卡法围城与热那亚商船）",
+          "calendar": "unspecified"
+        },
+        "end": null
+      },
+      "places": [],
+      "region": "eu-med",
+      "civilizations": [
+        "欧洲与地中海"
+      ],
+      "categories": [
+        "disease",
+        "economy"
+      ],
+      "rank": 4,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": {
+        "created_by": null,
+        "created_at": "2026-11-27",
+        "ai_assisted": true,
+        "ai_model": "Gemini（经 v2.0 设计书原型）",
+        "prompt_version": "legacy-v2.0",
+        "topic": "tech-legacy"
+      }
+    },
+    {
+      "id": "E000109",
+      "slug": "bisheng",
+      "kind": "point",
+      "title": {
+        "zh": "毕昇发明泥活字印刷术"
+      },
+      "summary": {
+        "zh": "平民工匠毕昇在北宋发明胶泥活字排版印刷术，沈括在《梦溪笔谈》中详细记录了其工艺流程。"
+      },
+      "time": {
+        "start": {
+          "astronomical_year": 1045,
+          "month": null,
+          "day": null,
+          "earliest": 1041,
+          "latest": 1048,
+          "precision": "DECADE",
+          "raw": "北宋庆历年间（《梦溪笔谈》记载）",
+          "calendar": "unspecified"
+        },
+        "end": null
+      },
+      "places": [],
+      "region": "ea",
+      "civilizations": [
+        "东亚"
+      ],
+      "categories": [
+        "tech"
+      ],
+      "rank": 3,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": {
+        "created_by": null,
+        "created_at": "2026-11-27",
+        "ai_assisted": true,
+        "ai_model": "Gemini（经 v2.0 设计书原型）",
+        "prompt_version": "legacy-v2.0",
+        "topic": "tech-legacy"
+      }
+    },
+    {
+      "id": "E000110",
+      "slug": "talas",
+      "kind": "point",
+      "title": {
+        "zh": "怛罗斯战役与造纸术西传"
+      },
+      "summary": {
+        "zh": "唐朝安西军与阿拔斯王朝在中亚交锋，随后撒马尔罕与巴格达建立造纸工坊，推动伊斯兰黄金时代与欧洲知识传播。"
+      },
+      "time": {
+        "start": {
+          "astronomical_year": 751,
+          "month": null,
+          "day": null,
+          "earliest": 751,
+          "latest": 751,
+          "precision": "YEAR",
+          "raw": "唐玄宗天宝十载 / 阿拔斯王朝初期",
+          "calendar": "unspecified"
+        },
+        "end": null
+      },
+      "places": [],
+      "region": "wa-na",
+      "civilizations": [
+        "西亚与北非"
+      ],
+      "categories": [
+        "tech"
+      ],
+      "rank": 3,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": {
+        "created_by": null,
+        "created_at": "2026-11-27",
+        "ai_assisted": true,
+        "ai_model": "Gemini（经 v2.0 设计书原型）",
+        "prompt_version": "legacy-v2.0",
+        "topic": "tech-legacy"
+      }
+    },
+    {
+      "id": "E000111",
+      "slug": "hijra",
+      "kind": "point",
+      "title": {
+        "zh": "希吉拉与伊斯兰历纪元"
+      },
+      "summary": {
+        "zh": "穆罕默德率信众由麦加迁徙至麦地那，建立首个伊斯兰共同体，随后阿拉伯帝国兴起并成为欧亚文明交流的中枢。"
+      },
+      "time": {
+        "start": {
+          "astronomical_year": 622,
+          "month": null,
+          "day": null,
+          "earliest": 622,
+          "latest": 622,
+          "precision": "YEAR",
+          "raw": "伊斯兰历 1 年（AH 1）",
+          "calendar": "unspecified"
+        },
+        "end": null
+      },
+      "places": [],
+      "region": "wa-na",
+      "civilizations": [
+        "西亚与北非"
+      ],
+      "categories": [
+        "thought"
+      ],
+      "rank": 4,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": {
+        "created_by": null,
+        "created_at": "2026-11-27",
+        "ai_assisted": true,
+        "ai_model": "Gemini（经 v2.0 设计书原型）",
+        "prompt_version": "legacy-v2.0",
+        "topic": "tech-legacy"
+      }
+    },
+    {
+      "id": "E000112",
+      "slug": "maya-classic",
+      "kind": "process",
+      "title": {
+        "zh": "玛雅古典期城邦兴盛"
+      },
+      "summary": {
+        "zh": "中美洲蒂卡尔、帕伦克等玛雅城邦进入古典繁荣期，独立发展出精密的太阳历、象形文字与零的概念。"
+      },
+      "time": {
+        "start": {
+          "astronomical_year": 250,
+          "month": null,
+          "day": null,
+          "earliest": 200,
+          "latest": 300,
+          "precision": "CENTURY",
+          "raw": "玛雅长纪年历法碑铭",
+          "calendar": "unspecified"
+        },
+        "end": null
+      },
+      "places": [],
+      "region": "am",
+      "civilizations": [
+        "美洲"
+      ],
+      "categories": [
+        "culture"
+      ],
+      "rank": 3,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": {
+        "created_by": null,
+        "created_at": "2026-11-27",
+        "ai_assisted": true,
+        "ai_model": "Gemini（经 v2.0 设计书原型）",
+        "prompt_version": "legacy-v2.0",
+        "topic": "tech-legacy"
+      }
+    },
+    {
+      "id": "E000113",
+      "slug": "paper",
+      "kind": "point",
+      "title": {
+        "zh": "蔡伦改进造纸术"
+      },
+      "summary": {
+        "zh": "蔡伦总结前人经验，以树皮、麻头、破布和鱼网低成本造纸，极大降低了人类记录与传播知识的门槛。"
+      },
+      "time": {
+        "start": {
+          "astronomical_year": 105,
+          "month": null,
+          "day": null,
+          "earliest": 105,
+          "latest": 105,
+          "precision": "YEAR",
+          "raw": "东汉和帝元兴元年",
+          "calendar": "unspecified"
+        },
+        "end": null
+      },
+      "places": [],
+      "region": "ea",
+      "civilizations": [
+        "东亚"
+      ],
+      "categories": [
+        "tech"
+      ],
+      "rank": 4,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": {
+        "created_by": null,
+        "created_at": "2026-11-27",
+        "ai_assisted": true,
+        "ai_model": "Gemini（经 v2.0 设计书原型）",
+        "prompt_version": "legacy-v2.0",
+        "topic": "tech-legacy"
+      }
+    },
+    {
+      "id": "E000114",
+      "slug": "silk-road",
+      "kind": "process",
+      "title": {
+        "zh": "张骞出使西域与丝绸之路开通"
+      },
+      "summary": {
+        "zh": "张骞历时十三年沟通西域诸国，正式打通连接东亚、中亚、西亚与罗马帝国的陆上丝绸之路网络。"
+      },
+      "time": {
+        "start": {
+          "astronomical_year": -138,
+          "month": null,
+          "day": null,
+          "earliest": -138,
+          "latest": -126,
+          "precision": "YEAR",
+          "raw": "汉武帝建元三年",
+          "calendar": "unspecified"
+        },
+        "end": null
+      },
+      "places": [],
+      "region": "ea",
+      "civilizations": [
+        "东亚"
+      ],
+      "categories": [
+        "economy",
+        "geo"
+      ],
+      "rank": 4,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": {
+        "created_by": null,
+        "created_at": "2026-11-27",
+        "ai_assisted": true,
+        "ai_model": "Gemini（经 v2.0 设计书原型）",
+        "prompt_version": "legacy-v2.0",
+        "topic": "tech-legacy"
+      }
+    },
+    {
+      "id": "E000115",
+      "slug": "punic2",
+      "kind": "point",
+      "title": {
+        "zh": "第二次布匿战争与汉尼拔翻越阿尔卑斯山"
+      },
+      "summary": {
+        "zh": "迦太基名将汉尼拔率象兵奇袭意大利半岛，与罗马展开争夺地中海霸权的决战；几乎与东亚秦朝统一同期上演。"
+      },
+      "time": {
+        "start": {
+          "astronomical_year": -218,
+          "month": null,
+          "day": null,
+          "earliest": -218,
+          "latest": -201,
+          "precision": "YEAR",
+          "raw": "罗马建城纪年 AUC 536",
+          "calendar": "unspecified"
+        },
+        "end": null
+      },
+      "places": [],
+      "region": "eu-med",
+      "civilizations": [
+        "欧洲与地中海"
+      ],
+      "categories": [
+        "war"
+      ],
+      "rank": 4,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": {
+        "created_by": null,
+        "created_at": "2026-11-27",
+        "ai_assisted": true,
+        "ai_model": "Gemini（经 v2.0 设计书原型）",
+        "prompt_version": "legacy-v2.0",
+        "topic": "tech-legacy"
+      }
+    },
+    {
+      "id": "E000116",
+      "slug": "qin-unify",
+      "kind": "point",
+      "title": {
+        "zh": "秦始皇统一六国"
+      },
+      "summary": {
+        "zh": "秦国灭齐完成统一，建立中国首个大一统中央集权帝国，推行郡县制、书同文与统一度量衡。"
+      },
+      "time": {
+        "start": {
+          "astronomical_year": -221,
+          "month": null,
+          "day": null,
+          "earliest": -221,
+          "latest": -221,
+          "precision": "YEAR",
+          "raw": "秦始皇二十六年",
+          "calendar": "unspecified"
+        },
+        "end": null
+      },
+      "places": [],
+      "region": "ea",
+      "civilizations": [
+        "东亚"
+      ],
+      "categories": [
+        "war"
+      ],
+      "rank": 4,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": {
+        "created_by": null,
+        "created_at": "2026-11-27",
+        "ai_assisted": true,
+        "ai_model": "Gemini（经 v2.0 设计书原型）",
+        "prompt_version": "legacy-v2.0",
+        "topic": "tech-legacy"
+      }
+    },
+    {
+      "id": "E000117",
+      "slug": "ashoka",
+      "kind": "point",
+      "title": {
+        "zh": "阿育王即位与佛教跨地域传播"
+      },
+      "summary": {
+        "zh": "孔雀王朝阿育王在羯陵伽之战后皈依佛教并派遣使团前往锡兰、中亚与希腊化诸国，使佛教走向世界宗教。"
+      },
+      "time": {
+        "start": {
+          "astronomical_year": -268,
+          "month": null,
+          "day": null,
+          "earliest": -268,
+          "latest": -232,
+          "precision": "YEAR",
+          "raw": "孔雀王朝阿育王石柱诏书",
+          "calendar": "unspecified"
+        },
+        "end": null
+      },
+      "places": [],
+      "region": "sa",
+      "civilizations": [
+        "南亚"
+      ],
+      "categories": [
+        "thought"
+      ],
+      "rank": 3,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": {
+        "created_by": null,
+        "created_at": "2026-11-27",
+        "ai_assisted": true,
+        "ai_model": "Gemini（经 v2.0 设计书原型）",
+        "prompt_version": "legacy-v2.0",
+        "topic": "tech-legacy"
+      }
+    },
+    {
+      "id": "E000118",
+      "slug": "alexander",
+      "kind": "point",
+      "title": {
+        "zh": "亚历山大东征开启希腊化时代"
+      },
+      "summary": {
+        "zh": "马其顿国王亚历山大率军横扫波斯帝国直至印度河流域，促成了地中海、西亚与南亚的首次大规模跨文明融合。"
+      },
+      "time": {
+        "start": {
+          "astronomical_year": -334,
+          "month": null,
+          "day": null,
+          "earliest": -334,
+          "latest": -323,
+          "precision": "YEAR",
+          "raw": "马其顿王国纪年",
+          "calendar": "unspecified"
+        },
+        "end": null
+      },
+      "places": [],
+      "region": "eu-med",
+      "civilizations": [
+        "欧洲与地中海"
+      ],
+      "categories": [
+        "war"
+      ],
+      "rank": 4,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": {
+        "created_by": null,
+        "created_at": "2026-11-27",
+        "ai_assisted": true,
+        "ai_model": "Gemini（经 v2.0 设计书原型）",
+        "prompt_version": "legacy-v2.0",
+        "topic": "tech-legacy"
+      }
+    },
+    {
+      "id": "E000119",
+      "slug": "socrates",
+      "kind": "point",
+      "title": {
+        "zh": "苏格拉底诞辰与雅典哲学繁荣"
+      },
+      "summary": {
+        "zh": "苏格拉底通过诘问法开启西方伦理学与理性思辨传统，与柏拉图、亚里士多德共同奠定西方哲学基石。"
+      },
+      "time": {
+        "start": {
+          "astronomical_year": -470,
+          "month": null,
+          "day": null,
+          "earliest": -470,
+          "latest": -469,
+          "precision": "YEAR",
+          "raw": "古希腊雅典执政官纪年",
+          "calendar": "unspecified"
+        },
+        "end": null
+      },
+      "places": [],
+      "region": "eu-med",
+      "civilizations": [
+        "欧洲与地中海"
+      ],
+      "categories": [
+        "thought"
+      ],
+      "rank": 3,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": {
+        "created_by": null,
+        "created_at": "2026-11-27",
+        "ai_assisted": true,
+        "ai_model": "Gemini（经 v2.0 设计书原型）",
+        "prompt_version": "legacy-v2.0",
+        "topic": "tech-legacy"
+      }
+    },
+    {
+      "id": "E000120",
+      "slug": "confucius",
+      "kind": "point",
+      "title": {
+        "zh": "孔子诞辰与儒家兴起"
+      },
+      "summary": {
+        "zh": "孔子在鲁国开创私学，整理六经并提出“仁”“礼”学说，成为东亚轴心时代思想大爆发的核心代表。"
+      },
+      "time": {
+        "start": {
+          "astronomical_year": -551,
+          "month": null,
+          "day": null,
+          "earliest": -551,
+          "latest": -551,
+          "precision": "YEAR",
+          "raw": "鲁襄公二十二年",
+          "calendar": "unspecified"
+        },
+        "end": null
+      },
+      "places": [],
+      "region": "ea",
+      "civilizations": [
+        "东亚"
+      ],
+      "categories": [
+        "thought"
+      ],
+      "rank": 4,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": {
+        "created_by": null,
+        "created_at": "2026-11-27",
+        "ai_assisted": true,
+        "ai_model": "Gemini（经 v2.0 设计书原型）",
+        "prompt_version": "legacy-v2.0",
+        "topic": "tech-legacy"
+      }
+    },
+    {
+      "id": "E000121",
+      "slug": "buddha",
+      "kind": "point",
+      "title": {
+        "zh": "释迦牟尼诞辰与佛教兴起"
+      },
+      "summary": {
+        "zh": "悉达多·乔达摩在古印度迦毗罗卫国诞生并创立佛教，成为轴心时代南亚最具全球影响力的思想运动之一。"
+      },
+      "time": {
+        "start": {
+          "astronomical_year": -563,
+          "month": null,
+          "day": null,
+          "earliest": -623,
+          "latest": -480,
+          "precision": "APPROX",
+          "raw": "南传佛教与现代佛学年代考订",
+          "calendar": "unspecified"
+        },
+        "end": null
+      },
+      "places": [],
+      "region": "sa",
+      "civilizations": [
+        "南亚"
+      ],
+      "categories": [
+        "thought"
+      ],
+      "rank": 4,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": {
+        "created_by": null,
+        "created_at": "2026-11-27",
+        "ai_assisted": true,
+        "ai_model": "Gemini（经 v2.0 设计书原型）",
+        "prompt_version": "legacy-v2.0",
+        "topic": "tech-legacy"
+      }
+    },
+    {
+      "id": "E000122",
+      "slug": "olympics",
+      "kind": "point",
+      "title": {
+        "zh": "首届古代奥林匹克运动会"
+      },
+      "summary": {
+        "zh": "古希腊各城邦在奥林匹亚举行泛希腊竞技赛并实行“神圣休战”，成为古希腊文化认同与纪年的重要锚点。"
+      },
+      "time": {
+        "start": {
+          "astronomical_year": -776,
+          "month": null,
+          "day": null,
+          "earliest": -776,
+          "latest": -776,
+          "precision": "YEAR",
+          "raw": "希腊奥林匹亚纪元第 1 届",
+          "calendar": "unspecified"
+        },
+        "end": null
+      },
+      "places": [],
+      "region": "eu-med",
+      "civilizations": [
+        "欧洲与地中海"
+      ],
+      "categories": [
+        "culture"
+      ],
+      "rank": 3,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": {
+        "created_by": null,
+        "created_at": "2026-11-27",
+        "ai_assisted": true,
+        "ai_model": "Gemini（经 v2.0 设计书原型）",
+        "prompt_version": "legacy-v2.0",
+        "topic": "tech-legacy"
+      }
+    },
+    {
+      "id": "E000123",
+      "slug": "muye",
+      "kind": "point",
+      "title": {
+        "zh": "武王伐纣与牧野之战"
+      },
+      "summary": {
+        "zh": "周武王联合西方诸侯在牧野击败商军，建立西周并确立分封制与礼乐制度，深刻塑造了此后三千年的东亚政治文化。"
+      },
+      "time": {
+        "start": {
+          "astronomical_year": -1046,
+          "month": null,
+          "day": null,
+          "earliest": -1122,
+          "latest": -1027,
+          "precision": "APPROX",
+          "raw": "周武王十一年（夏商周断代工程）",
+          "calendar": "unspecified"
+        },
+        "end": null
+      },
+      "places": [],
+      "region": "ea",
+      "civilizations": [
+        "东亚"
+      ],
+      "categories": [
+        "war"
+      ],
+      "rank": 3,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": {
+        "created_by": null,
+        "created_at": "2026-11-27",
+        "ai_assisted": true,
+        "ai_model": "Gemini（经 v2.0 设计书原型）",
+        "prompt_version": "legacy-v2.0",
+        "topic": "tech-legacy"
+      }
+    },
+    {
+      "id": "E000124",
+      "slug": "oracle-bones",
+      "kind": "point",
+      "title": {
+        "zh": "殷墟甲骨文成熟期"
+      },
+      "summary": {
+        "zh": "商代后期都城殷墟出土大量刻辞甲骨，已形成成熟的汉字造字法与语法体系，是东亚最早的体系化实证文字。"
+      },
+      "time": {
+        "start": {
+          "astronomical_year": -1250,
+          "month": null,
+          "day": null,
+          "earliest": -1300,
+          "latest": -1200,
+          "precision": "APPROX",
+          "raw": "商王武丁时期贞人卜辞",
+          "calendar": "unspecified"
+        },
+        "end": null
+      },
+      "places": [],
+      "region": "ea",
+      "civilizations": [
+        "东亚"
+      ],
+      "categories": [
+        "culture"
+      ],
+      "rank": 3,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": {
+        "created_by": null,
+        "created_at": "2026-11-27",
+        "ai_assisted": true,
+        "ai_model": "Gemini（经 v2.0 设计书原型）",
+        "prompt_version": "legacy-v2.0",
+        "topic": "tech-legacy"
+      }
+    },
+    {
+      "id": "E000125",
+      "slug": "hammurabi",
+      "kind": "point",
+      "title": {
+        "zh": "《汉谟拉比法典》颁布"
+      },
+      "summary": {
+        "zh": "古巴比伦国王汉谟拉比将成文法镌刻于玄武岩石碑，确立了早期国家成文法与契约商业规范的典范。"
+      },
+      "time": {
+        "start": {
+          "astronomical_year": -1754,
+          "month": null,
+          "day": null,
+          "earliest": -1792,
+          "latest": -1750,
+          "precision": "APPROX",
+          "raw": "古巴比伦第一王朝中期年表",
+          "calendar": "unspecified"
+        },
+        "end": null
+      },
+      "places": [],
+      "region": "wa-na",
+      "civilizations": [
+        "西亚与北非"
+      ],
+      "categories": [
+        "war"
+      ],
+      "rank": 4,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": {
+        "created_by": null,
+        "created_at": "2026-11-27",
+        "ai_assisted": true,
+        "ai_model": "Gemini（经 v2.0 设计书原型）",
+        "prompt_version": "legacy-v2.0",
+        "topic": "tech-legacy"
+      }
+    },
+    {
+      "id": "E000126",
+      "slug": "giza",
+      "kind": "point",
+      "title": {
+        "zh": "吉萨大金字塔建成"
+      },
+      "summary": {
+        "zh": "古埃及第四王朝法老胡夫在吉萨高原修建大金字塔，展现了早期中央集权国家的劳动力组织与精密工程能力。"
+      },
+      "time": {
+        "start": {
+          "astronomical_year": -2560,
+          "month": null,
+          "day": null,
+          "earliest": -2600,
+          "latest": -2500,
+          "precision": "APPROX",
+          "raw": "古埃及第四王朝胡夫法老时期",
+          "calendar": "unspecified"
+        },
+        "end": null
+      },
+      "places": [],
+      "region": "wa-na",
+      "civilizations": [
+        "西亚与北非"
+      ],
+      "categories": [
+        "culture"
+      ],
+      "rank": 4,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": {
+        "created_by": null,
+        "created_at": "2026-11-27",
+        "ai_assisted": true,
+        "ai_model": "Gemini（经 v2.0 设计书原型）",
+        "prompt_version": "legacy-v2.0",
+        "topic": "tech-legacy"
+      }
+    },
+    {
+      "id": "E000127",
+      "slug": "cuneiform",
+      "kind": "point",
+      "title": {
+        "zh": "苏美尔楔形文字出现"
+      },
+      "summary": {
+        "zh": "美索不达米亚南部的乌鲁克城出现最早的系统化文字记录，最初用于神庙账目与粮食贸易统计，标志着人类进入信史时代。"
+      },
+      "time": {
+        "start": {
+          "astronomical_year": -3200,
+          "month": null,
+          "day": null,
+          "earliest": -3400,
+          "latest": -3000,
+          "precision": "APPROX",
+          "raw": "乌鲁克晚期泥板考古测年",
+          "calendar": "unspecified"
+        },
+        "end": null
+      },
+      "places": [],
+      "region": "wa-na",
+      "civilizations": [
+        "西亚与北非"
+      ],
+      "categories": [
+        "culture"
+      ],
+      "rank": 4,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": {
+        "created_by": null,
+        "created_at": "2026-11-27",
+        "ai_assisted": true,
+        "ai_model": "Gemini（经 v2.0 设计书原型）",
+        "prompt_version": "legacy-v2.0",
+        "topic": "tech-legacy"
+      }
+    }
+  ]
+}

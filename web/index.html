@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>历史银河 · History Galaxy</title>
+<meta name="description" content="把人类全部可考的历史，放进一张可以缩放到「一天」的星空里。全部开源，永久免费。" />
+<link rel="stylesheet" href="./css/app.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark"></span>
+    <span class="brand-name">历史银河</span>
+    <span class="brand-sub">History Galaxy</span>
+  </div>
+
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="搜索事件、人物、年份…" autocomplete="off" spellcheck="false" />
+    <div id="search-results" class="results" hidden></div>
+  </div>
+
+  <div class="meta">
+    <span id="stat-count" class="dim">—</span>
+    <span id="stat-span" class="dim mono">—</span>
+  </div>
+</header>
+
+<main id="stage">
+  <canvas id="sky"></canvas>
+
+  <div id="hint" class="hint">
+    滚轮上下浏览 · Ctrl + 滚轮缩放 · 点击星点查看
+  </div>
+
+  <div class="zoom">
+    <button id="zoom-in" title="放大（Ctrl + 滚轮）">+</button>
+    <button id="zoom-out" title="缩小（Ctrl + 滚轮）">−</button>
+    <button id="zoom-reset" title="回到全史（0）">◎</button>
+  </div>
+
+  <div id="pills" class="pills"></div>
+
+  <aside id="drawer" class="drawer" aria-hidden="true">
+    <button id="drawer-close" class="drawer-close" title="关闭">✕</button>
+    <div id="drawer-body" class="drawer-body"></div>
+  </aside>
+
+  <div id="daily" class="daily" hidden>
+    <div class="daily-card">
+      <div class="daily-kicker">这一天，全世界只有这一颗星</div>
+      <h2 id="daily-title"></h2>
+      <div id="daily-time" class="daily-time mono"></div>
+      <p id="daily-summary"></p>
+      <div id="daily-claims" class="daily-claims"></div>
+      <div class="daily-nav">
+        <button id="daily-prev">← 上一颗</button>
+        <button id="daily-next">下一颗 →</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="loading" class="loading">
+    <div class="loading-inner">
+      <div class="spinner"></div>
+      <div>正在读取星图…</div>
+    </div>
+  </div>
+
+  <div id="error" class="error" hidden></div>
+</main>
+
+<script type="module" src="./js/app.js"></script>
+</body>
+</html>

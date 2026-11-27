@@ -1,0 +1,16 @@
+{
+  "topic": "tech-legacy",
+  "title": {
+    "zh": "技术与全球联络（原型迁移）"
+  },
+  "summary": {
+    "zh": "从楔形文字到阿波罗登月，27 条标志性节点。原为 v2.0 设计书中的交互原型数据。"
+  },
+  "curator": null,
+  "license": "CC BY-SA 4.0",
+  "coverage": {
+    "from": -3200,
+    "to": 1969
+  },
+  "status": "demo"
+}
