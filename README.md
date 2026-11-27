@@ -47,9 +47,16 @@ ChronoAtlas/    原型与设计书，只读保留，不再演进
 2. 数据以 **CC BY-SA 4.0** 授权，代码以 **AGPL-3.0** 授权。
 3. 争议条目**并列多源，不做单一裁判**。
 
-## 本地预览原型
+## 本地预览
 
-双击 `ChronoAtlas/index.html` 即可（需联网加载 Tailwind 与 Lucide 的 CDN）。
+```bash
+cd 历史银河
+python -m http.server 8899
+```
+
+打开 <http://localhost:8899/web/>
+
+（必须用本地服务器：浏览器不允许 `file://` 页面读取本地 JSON。旧版原型 `ChronoAtlas/index.html` 仍可直接双击打开，但不再演进。）
 
 ## 参与
 
