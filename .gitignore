@@ -1,0 +1,24 @@
+# 系统
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 编辑器
+.vscode/
+.idea/
+*.swp
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Node
+node_modules/
+dist/
+.cache/
+
+# 临时文件（不要提交校验中间产物）
+*.tmp
+*.log
+~$*

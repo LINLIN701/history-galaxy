@@ -1,0 +1,64 @@
+name: 纠错 / 补充出处
+description: 发现某条记录有问题，或想给它补一个来源。这一类贡献比新增更值钱。
+title: "[纠错] "
+labels: ["纠错"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        校验类贡献的积分是新增条目的两倍——因为补证据比堆数据更难得。
+        如果你能给出**可访问的出处链接**，这条修改通常会直接合并。
+
+  - type: input
+    id: target
+    attributes:
+      label: 哪一条记录
+      description: 填条目名称，或链接（形如 `/e/boston-tea-party`）。
+    validations:
+      required: true
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 问题类型
+      options:
+        - 年份/日期有误
+        - 地点有误
+        - 分类有误
+        - 描述有误
+        - 缺少出处
+        - 与另一条重复
+        - 应该拆成多条／应该合并
+    validations:
+      required: true
+
+  - type: textarea
+    id: detail
+    attributes:
+      label: 哪里不对，应该是什么
+      description: 请写清「原文是什么 / 你认为应该是什么 / 依据是什么」。
+    validations:
+      required: true
+
+  - type: textarea
+    id: sources
+    attributes:
+      label: 出处
+      description: 至少一条可访问链接。有链接的纠错会被优先处理。
+    validations:
+      required: false
+
+  - type: input
+    id: contributor
+    attributes:
+      label: 你的署名
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 确认
+      options:
+        - label: 我知道这条修正会以 CC BY-SA 4.0 开放授权
+          required: true

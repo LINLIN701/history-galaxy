@@ -1,0 +1,43 @@
+{
+  "$comment": "第一版固定词表。新增类目需走提案，避免词表失控。",
+  "version": 1,
+  "regions": {
+    "ea": { "zh": "东亚", "en": "East Asia" },
+    "eu-med": { "zh": "欧洲与地中海", "en": "Europe & Mediterranean" },
+    "wa-na": { "zh": "西亚与北非", "en": "West Asia & North Africa" },
+    "sa": { "zh": "南亚", "en": "South Asia" },
+    "am": { "zh": "美洲", "en": "Americas" },
+    "oceania": { "zh": "大洋洲", "en": "Oceania" },
+    "global": { "zh": "跨洲", "en": "Global" }
+  },
+  "categories": {
+    "person": { "zh": "人物", "en": "People" },
+    "war": { "zh": "战争", "en": "War" },
+    "economy": { "zh": "经济", "en": "Economy" },
+    "geo": { "zh": "地理", "en": "Geography" },
+    "tech": { "zh": "科技", "en": "Technology" },
+    "thought": { "zh": "思想", "en": "Thought" },
+    "culture": { "zh": "文化", "en": "Culture" },
+    "polity": { "zh": "政法", "en": "Polity" },
+    "disease": { "zh": "疾病", "en": "Disease" }
+  },
+  "kinds": {
+    "point": { "zh": "瞬时事件", "en": "Point event" },
+    "span": { "zh": "持续事件", "en": "Span event" },
+    "process": { "zh": "长程过程", "en": "Long process" },
+    "series": { "zh": "聚合容器", "en": "Series" }
+  },
+  "historicity": {
+    "documented": { "zh": "有文献记载", "en": "Documented" },
+    "disputed": { "zh": "学界有争议", "en": "Disputed" },
+    "legendary": { "zh": "传说", "en": "Legendary" },
+    "archaeological": { "zh": "考古推定", "en": "Archaeological" }
+  },
+  "ranks": {
+    "1": "需缩放到十年以内才出现",
+    "2": "缩放到世纪可见",
+    "3": "千年视野可见",
+    "4": "全史视野可见",
+    "5": "全史视野下的标志性事件"
+  }
+}

@@ -1,0 +1,500 @@
+{
+  "_warning": "schema 演示数据，未经逐条核实，不得直接发布。见 topic.json。",
+  "version": 1,
+  "events": [
+    {
+      "id": "E000001",
+      "slug": "shennong-tea-legend",
+      "kind": "point",
+      "title": { "zh": "神农尝百草，得茶而解之", "en": "Shennong Discovers Tea" },
+      "summary": { "zh": "传说神农日中七十二毒，得茶以解。中国关于茶之起源的最早叙事，属神话而非信史。" },
+      "time": {
+        "start": {
+          "astronomical_year": -2736,
+          "month": null,
+          "day": null,
+          "earliest": -2900,
+          "latest": -2500,
+          "precision": "APPROX",
+          "raw": "神农尝百草之滋味，一日而遇七十毒，得茶以解之",
+          "calendar": "unspecified",
+          "conversion_note": { "zh": "传说年代，诸说不一，仅作象征性锚点，不具史料价值。" }
+        },
+        "end": null
+      },
+      "places": [{ "name": { "zh": "传说流传于长江中上游" }, "lat": null, "lon": null, "modern": null }],
+      "region": "ea",
+      "civilizations": ["华夏"],
+      "categories": ["thought", "culture"],
+      "rank": 2,
+      "historicity": "legendary",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": { "created_by": null, "created_at": "2026-11-27", "ai_assisted": false, "topic": "tea" }
+    },
+    {
+      "id": "E000002",
+      "slug": "tongyue-wuyang-buy-tea",
+      "kind": "point",
+      "title": { "zh": "《僮约》「武阳买茶」", "en": "\"Buy Tea at Wuyang\" in the Tongyue Contract" },
+      "summary": { "zh": "王褒《僮约》记「鲙鱼炰鳖，烹茶尽具」「武阳买茶」，是现存最早明确写到茶叶买卖的文献之一。" },
+      "time": {
+        "start": {
+          "astronomical_year": -58,
+          "month": null,
+          "day": null,
+          "earliest": null,
+          "latest": null,
+          "precision": "YEAR",
+          "raw": "汉宣帝神爵三年",
+          "calendar": "chinese-lunisolar",
+          "conversion_note": { "zh": "公元前 59 年，天文纪年为 -58。" }
+        },
+        "end": null
+      },
+      "places": [
+        { "name": { "zh": "武阳" }, "lat": 30.05, "lon": 103.85, "modern": { "zh": "四川彭山一带" } }
+      ],
+      "region": "ea",
+      "civilizations": ["汉"],
+      "categories": ["economy", "culture"],
+      "rank": 3,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": { "created_by": null, "created_at": "2026-11-27", "ai_assisted": false, "topic": "tea" }
+    },
+    {
+      "id": "E000003",
+      "slug": "chajing-luyu",
+      "kind": "point",
+      "title": { "zh": "陆羽《茶经》成书", "en": "Lu Yu Completes The Classic of Tea" },
+      "summary": { "zh": "世界第一部茶学专著，系统总结源、具、造、器、煮、饮、事、出、略、图十章，确立煎茶法。" },
+      "time": {
+        "start": {
+          "astronomical_year": 780,
+          "month": null,
+          "day": null,
+          "earliest": 760,
+          "latest": 780,
+          "precision": "YEAR",
+          "raw": "唐建中元年前后",
+          "calendar": "chinese-lunisolar"
+        },
+        "end": null
+      },
+      "places": [{ "name": { "zh": "湖州" }, "lat": 30.89, "lon": 120.09, "modern": { "zh": "浙江湖州" } }],
+      "region": "ea",
+      "civilizations": ["唐"],
+      "categories": ["culture", "tech", "thought"],
+      "rank": 4,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": { "created_by": null, "created_at": "2026-11-27", "ai_assisted": false, "topic": "tea" }
+    },
+    {
+      "id": "E000004",
+      "slug": "saicho-tea-seeds-japan",
+      "kind": "point",
+      "title": { "zh": "最澄携茶种归日本", "en": "Saicho Brings Tea Seeds to Japan" },
+      "summary": { "zh": "入唐求法的最澄归国时携回茶种，植于比叡山麓，为日本植茶之始。" },
+      "time": {
+        "start": {
+          "astronomical_year": 805,
+          "month": null,
+          "day": null,
+          "earliest": null,
+          "latest": null,
+          "precision": "YEAR",
+          "raw": "唐贞元二十一年 / 日本延历二十四年",
+          "calendar": "japanese-nengo"
+        },
+        "end": null
+      },
+      "places": [{ "name": { "zh": "比叡山" }, "lat": 35.07, "lon": 135.84, "modern": { "zh": "日本京都" } }],
+      "region": "ea",
+      "civilizations": ["唐", "日本"],
+      "categories": ["culture", "geo"],
+      "rank": 3,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": { "created_by": null, "created_at": "2026-11-27", "ai_assisted": false, "topic": "tea" }
+    },
+    {
+      "id": "E000005",
+      "slug": "song-diancha-culture",
+      "kind": "span",
+      "title": { "zh": "宋代点茶与茶宴之风", "en": "Whisked Tea Culture of the Song" },
+      "summary": { "zh": "由煎茶转为点茶，碾茶为末、注汤击拂，斗茶与茶宴成为士人与禅寺的日常，后随禅僧东传日本。" },
+      "time": {
+        "start": {
+          "astronomical_year": 960,
+          "month": null,
+          "day": null,
+          "earliest": null,
+          "latest": null,
+          "precision": "YEAR",
+          "raw": "宋建隆元年",
+          "calendar": "chinese-lunisolar"
+        },
+        "end": {
+          "astronomical_year": 1279,
+          "month": null,
+          "day": null,
+          "earliest": null,
+          "latest": null,
+          "precision": "YEAR",
+          "raw": "宋祥兴二年",
+          "calendar": "chinese-lunisolar"
+        }
+      },
+      "places": [{ "name": { "zh": "建安" }, "lat": 27.03, "lon": 118.32, "modern": { "zh": "福建建瓯" } }],
+      "region": "ea",
+      "civilizations": ["宋"],
+      "categories": ["culture", "economy"],
+      "rank": 3,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": { "created_by": null, "created_at": "2026-11-27", "ai_assisted": false, "topic": "tea" }
+    },
+    {
+      "id": "E000006",
+      "slug": "kissa-yojoki-eisai",
+      "kind": "point",
+      "title": { "zh": "荣西《吃茶养生记》", "en": "Eisai's Treatise on Drinking Tea for Health" },
+      "summary": { "zh": "日本最早的茶书，以茶为「养生之仙药」，将茶从寺院推向武家与民间。" },
+      "time": {
+        "start": {
+          "astronomical_year": 1211,
+          "month": null,
+          "day": null,
+          "earliest": null,
+          "latest": null,
+          "precision": "YEAR",
+          "raw": "日本建历元年",
+          "calendar": "japanese-nengo"
+        },
+        "end": null
+      },
+      "places": [{ "name": { "zh": "镰仓" }, "lat": 35.32, "lon": 139.55, "modern": { "zh": "日本神奈川" } }],
+      "region": "ea",
+      "civilizations": ["日本"],
+      "categories": ["thought", "culture"],
+      "rank": 3,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": { "created_by": null, "created_at": "2026-11-27", "ai_assisted": false, "topic": "tea" }
+    },
+    {
+      "id": "E000007",
+      "slug": "tea-horse-road",
+      "kind": "process",
+      "title": { "zh": "茶马古道", "en": "The Tea Horse Road" },
+      "summary": { "zh": "以茶易马的跨高原贸易网络，连接川滇与青藏，延伸至南亚。茶由此成为内陆亚洲的硬通货。" },
+      "time": {
+        "start": {
+          "astronomical_year": 618,
+          "month": null,
+          "day": null,
+          "earliest": 600,
+          "latest": 900,
+          "precision": "CENTURY",
+          "raw": "始于唐，盛于宋明",
+          "calendar": "unspecified",
+          "conversion_note": { "zh": "起止为大致区间，非确切年份。" }
+        },
+        "end": {
+          "astronomical_year": 1900,
+          "month": null,
+          "day": null,
+          "earliest": 1850,
+          "latest": 1950,
+          "precision": "CENTURY",
+          "raw": "至民国渐衰",
+          "calendar": "unspecified"
+        }
+      },
+      "places": [
+        { "name": { "zh": "雅安" }, "lat": 29.98, "lon": 103.0, "modern": { "zh": "四川雅安" } },
+        { "name": { "zh": "拉萨" }, "lat": 29.65, "lon": 91.13, "modern": { "zh": "西藏拉萨" } }
+      ],
+      "region": "ea",
+      "civilizations": ["唐", "宋", "吐蕃"],
+      "categories": ["economy", "geo"],
+      "rank": 3,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": { "created_by": null, "created_at": "2026-11-27", "ai_assisted": false, "topic": "tea" }
+    },
+    {
+      "id": "E000008",
+      "slug": "dutch-tea-amsterdam",
+      "kind": "point",
+      "title": { "zh": "荷兰东印度公司首运茶抵阿姆斯特丹", "en": "Dutch East India Company Lands Tea in Amsterdam" },
+      "summary": { "zh": "茶经海路进入欧洲，起初作为药草在药房出售，随后成为上流社会的奢侈品。" },
+      "time": {
+        "start": {
+          "astronomical_year": 1610,
+          "month": null,
+          "day": null,
+          "earliest": 1606,
+          "latest": 1610,
+          "precision": "YEAR",
+          "raw": "明万历三十八年前后",
+          "calendar": "gregorian-proleptic"
+        },
+        "end": null
+      },
+      "places": [{ "name": { "zh": "阿姆斯特丹" }, "lat": 52.37, "lon": 4.9, "modern": { "zh": "荷兰阿姆斯特丹" } }],
+      "region": "eu-med",
+      "civilizations": ["荷兰"],
+      "categories": ["economy", "geo"],
+      "rank": 4,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": { "created_by": null, "created_at": "2026-11-27", "ai_assisted": false, "topic": "tea" }
+    },
+    {
+      "id": "E000009",
+      "slug": "boston-tea-party",
+      "kind": "point",
+      "title": { "zh": "波士顿倾茶事件", "en": "Boston Tea Party" },
+      "summary": { "zh": "抗议者登船将三百四十余箱东印度公司茶叶倒入港口，成为美国独立战争的导火索之一。" },
+      "time": {
+        "start": {
+          "astronomical_year": 1773,
+          "month": 12,
+          "day": 16,
+          "earliest": null,
+          "latest": null,
+          "precision": "DAY",
+          "raw": "1773 年 12 月 16 日",
+          "calendar": "julian-proleptic",
+          "conversion_note": { "zh": "北美殖民地当时行儒略历，此处已折算为格里高利历。" }
+        },
+        "end": null
+      },
+      "places": [{ "name": { "zh": "波士顿" }, "lat": 42.35, "lon": -71.05, "modern": { "zh": "美国马萨诸塞州波士顿" } }],
+      "region": "am",
+      "civilizations": ["英属北美"],
+      "categories": ["polity", "economy", "war"],
+      "rank": 4,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": { "created_by": null, "created_at": "2026-11-27", "ai_assisted": false, "topic": "tea" }
+    },
+    {
+      "id": "E000010",
+      "slug": "assam-company",
+      "kind": "point",
+      "title": { "zh": "阿萨姆公司成立，印度茶园工业化", "en": "Assam Company and the Industrialization of Indian Tea" },
+      "summary": { "zh": "英国资本在阿萨姆大规模开辟茶园，茶从中国的垄断品变为殖民地种植园商品，全球茶价结构由此改写。" },
+      "time": {
+        "start": {
+          "astronomical_year": 1839,
+          "month": null,
+          "day": null,
+          "earliest": null,
+          "latest": null,
+          "precision": "YEAR",
+          "raw": "1839",
+          "calendar": "gregorian-proleptic"
+        },
+        "end": null
+      },
+      "places": [{ "name": { "zh": "阿萨姆" }, "lat": 26.14, "lon": 91.74, "modern": { "zh": "印度阿萨姆邦" } }],
+      "region": "sa",
+      "civilizations": ["英属印度"],
+      "categories": ["economy", "geo"],
+      "rank": 4,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": { "created_by": null, "created_at": "2026-11-27", "ai_assisted": false, "topic": "tea" }
+    },
+    {
+      "id": "E000011",
+      "slug": "fortune-tea-seeds",
+      "kind": "point",
+      "title": { "zh": "罗伯特·福钧潜入中国获取茶种与制茶工艺", "en": "Robert Fortune Smuggles Tea Plants Out of China" },
+      "summary": { "zh": "受东印度公司委派，福钧深入徽州与武夷，带走茶苗、茶种与制茶工匠，为印度茶业奠基。" },
+      "time": {
+        "start": {
+          "astronomical_year": 1848,
+          "month": null,
+          "day": null,
+          "earliest": 1848,
+          "latest": 1851,
+          "precision": "YEAR",
+          "raw": "1848–1851",
+          "calendar": "gregorian-proleptic"
+        },
+        "end": null
+      },
+      "places": [{ "name": { "zh": "徽州" }, "lat": 29.87, "lon": 118.43, "modern": { "zh": "安徽黄山一带" } }],
+      "region": "ea",
+      "civilizations": ["清", "英"],
+      "categories": ["economy", "tech"],
+      "rank": 2,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": { "created_by": null, "created_at": "2026-11-27", "ai_assisted": false, "topic": "tea" }
+    },
+    {
+      "id": "E000012",
+      "slug": "moroccan-mint-tea",
+      "kind": "process",
+      "title": { "zh": "摩洛哥薄荷茶成为国民饮品", "en": "Moroccan Mint Tea Takes Root" },
+      "summary": { "zh": "经撒哈拉商路输入绿茶，与本地薄荷结合，形成「柏柏尔威士忌」，成为待客礼仪的核心。" },
+      "time": {
+        "start": {
+          "astronomical_year": 1850,
+          "month": null,
+          "day": null,
+          "earliest": 1830,
+          "latest": 1900,
+          "precision": "CENTURY",
+          "raw": "19 世纪中后期",
+          "calendar": "gregorian-proleptic"
+        },
+        "end": null
+      },
+      "places": [{ "name": { "zh": "马拉喀什" }, "lat": 31.63, "lon": -7.99, "modern": { "zh": "摩洛哥马拉喀什" } }],
+      "region": "wa-na",
+      "civilizations": ["摩洛哥"],
+      "categories": ["culture", "economy"],
+      "rank": 2,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": { "created_by": null, "created_at": "2026-11-27", "ai_assisted": false, "topic": "tea" }
+    },
+    {
+      "id": "E000013",
+      "slug": "afternoon-tea-bedford",
+      "kind": "point",
+      "title": { "zh": "英式下午茶始于贝德福德公爵夫人", "en": "Afternoon Tea and the Duchess of Bedford" },
+      "summary": { "zh": "通行说法称第七代贝德福德公爵夫人安娜因午后饥饿而设茶点，遂成风尚。此说流传甚广，但缺乏同期直接证据。" },
+      "time": {
+        "start": {
+          "astronomical_year": 1840,
+          "month": null,
+          "day": null,
+          "earliest": 1830,
+          "latest": 1860,
+          "precision": "DECADE",
+          "raw": "约 1840 年代",
+          "calendar": "gregorian-proleptic"
+        },
+        "end": null
+      },
+      "places": [{ "name": { "zh": "伦敦" }, "lat": 51.51, "lon": -0.13, "modern": { "zh": "英国伦敦" } }],
+      "region": "eu-med",
+      "civilizations": ["英"],
+      "categories": ["culture"],
+      "rank": 2,
+      "historicity": "disputed",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": { "created_by": null, "created_at": "2026-11-27", "ai_assisted": false, "topic": "tea" }
+    },
+    {
+      "id": "E000014",
+      "slug": "iced-tea-st-louis",
+      "kind": "point",
+      "title": { "zh": "圣路易斯世博会与冰茶流行", "en": "Iced Tea at the St. Louis World's Fair" },
+      "summary": { "zh": "通称因天气炎热，茶商将热茶浇于冰块上而大受欢迎。起源故事广为流传，但细节多有版本差异。" },
+      "time": {
+        "start": {
+          "astronomical_year": 1904,
+          "month": null,
+          "day": null,
+          "earliest": null,
+          "latest": null,
+          "precision": "YEAR",
+          "raw": "1904",
+          "calendar": "gregorian-proleptic"
+        },
+        "end": null
+      },
+      "places": [{ "name": { "zh": "圣路易斯" }, "lat": 38.63, "lon": -90.2, "modern": { "zh": "美国密苏里州圣路易斯" } }],
+      "region": "am",
+      "civilizations": ["美"],
+      "categories": ["culture", "economy"],
+      "rank": 1,
+      "historicity": "disputed",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": { "created_by": null, "created_at": "2026-11-27", "ai_assisted": false, "topic": "tea" }
+    },
+    {
+      "id": "E000015",
+      "slug": "bubble-tea-taichung",
+      "kind": "point",
+      "title": { "zh": "珍珠奶茶出现于台中", "en": "Bubble Tea Appears in Taichung" },
+      "summary": {
+        "zh": "春水堂与翰林茶馆皆主张首创，台湾茶饮史上一桩持续至今的争议。粉圆入茶，随后随移民与连锁品牌扩散至全球。"
+      },
+      "time": {
+        "start": {
+          "astronomical_year": 1986,
+          "month": null,
+          "day": null,
+          "earliest": 1986,
+          "latest": 1987,
+          "precision": "YEAR",
+          "raw": "1986 年前后",
+          "calendar": "gregorian-proleptic"
+        },
+        "end": null
+      },
+      "places": [{ "name": { "zh": "台中" }, "lat": 24.15, "lon": 120.67, "modern": { "zh": "中国台湾台中市" } }],
+      "region": "ea",
+      "civilizations": ["中国台湾"],
+      "categories": ["culture", "economy"],
+      "rank": 2,
+      "historicity": "disputed",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": { "created_by": null, "created_at": "2026-11-27", "ai_assisted": false, "topic": "tea" }
+    }
+  ]
+}

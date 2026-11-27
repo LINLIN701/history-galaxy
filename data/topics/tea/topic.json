@@ -1,0 +1,14 @@
+{
+  "topic": "tea",
+  "title": { "zh": "茶：一片叶子的全球旅行", "en": "Tea: A Leaf's Global Journey" },
+  "summary": {
+    "zh": "从云南的野生茶树到波士顿港的倾茶，再到台中的珍珠奶茶。跨五大洲、两千年，一条线串起贸易、帝国、战争与日常。",
+    "en": "From wild tea trees in Yunnan to tea in Boston Harbor, and bubble tea in Taichung."
+  },
+  "curator": null,
+  "license": "CC BY-SA 4.0",
+  "coverage": { "from": -2736, "to": 1986 },
+  "status": "demo",
+  "_warning": "本目录为 schema 演示数据，用于验证数据结构与前端渲染，未经逐条核实。claims 中的 url 与 license 均为待补，不得直接发布。",
+  "event_count": 15
+}

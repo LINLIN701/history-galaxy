@@ -1,0 +1,137 @@
+name: 提交一条历史事件
+description: 给星图加一颗星。不需要懂 Git，填完即可。
+title: "[新条目] "
+labels: ["新条目", "待审核"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        谢谢点亮一颗星。填写前请先看一眼 `docs/01-数据规范.md` 的「条目粒度」一节——
+        **一条 = 一个可命名的、有明确时空边界的叙事单元**（不是"唐朝的一些事"，而是"安史之乱"）。
+
+  - type: input
+    id: title
+    attributes:
+      label: 事件名称
+      description: 一个名词短语。如「波士顿倾茶事件」「安史之乱」。
+    validations:
+      required: true
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: 一句话说明
+      description: 不超过 80 字。说清"发生了什么"和"为什么重要"。
+    validations:
+      required: true
+
+  - type: input
+    id: time_raw
+    attributes:
+      label: 原始纪年（照抄史料）
+      description: 史料怎么写就怎么填，比如「乾隆三十八年十一月廿二」「洪武二十三年」「约公元前 1050 年」。
+    validations:
+      required: true
+
+  - type: input
+    id: time_modern
+    attributes:
+      label: 大致公历年份
+      description: 如「1773」「前 1050」「约 780」。有争议请写区间，如「前 1050 – 前 1040」。
+    validations:
+      required: true
+
+  - type: dropdown
+    id: precision
+    attributes:
+      label: 时间精度
+      options:
+        - 精确到日（DAY）
+        - 精确到月（MONTH）
+        - 精确到年（YEAR）
+        - 精确到十年（DECADE）
+        - 精确到世纪（CENTURY）
+        - 只能给大概区间（APPROX）
+    validations:
+      required: true
+
+  - type: input
+    id: place
+    attributes:
+      label: 发生地点
+      description: 古今地名都写，如「长安（今西安）」。跨多地可写多个。
+    validations:
+      required: true
+
+  - type: dropdown
+    id: region
+    attributes:
+      label: 所属区域
+      options:
+        - 东亚
+        - 欧洲与地中海
+        - 西亚与北非
+        - 南亚
+        - 美洲
+        - 大洋洲
+        - 跨洲
+    validations:
+      required: true
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: 主要分类
+      options:
+        - 人物
+        - 战争
+        - 经济
+        - 地理
+        - 科技
+        - 思想
+        - 文化
+        - 政法
+        - 疾病
+    validations:
+      required: true
+
+  - type: dropdown
+    id: historicity
+    attributes:
+      label: 史料性质
+      options:
+        - 有文献记载
+        - 学界有争议
+        - 传说／神话
+        - 考古推定
+    validations:
+      required: true
+
+  - type: textarea
+    id: sources
+    attributes:
+      label: 出处（最重要的一栏）
+      description: |
+        至少一条。请给**可访问的链接**。没有出处的条目会进「待补证队列」，变成一颗等人认领的暗星，不计分。
+        格式：`来源类型 | 标题 | 链接`
+        例：`学术 | 荣新江《中古中国与外来文明》页 123 | https://...`
+    validations:
+      required: false
+
+  - type: input
+    id: contributor
+    attributes:
+      label: 你的署名
+      description: 想被记成什么名字？会永久显示在这颗星上。可填 GitHub 用户名或任意笔名。
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: 确认
+      options:
+        - label: 我知道这条内容会以 CC BY-SA 4.0 开放授权
+          required: true
+        - label: 我确认不是从受版权保护的出版物整段复制（引用须注明）
+          required: true
