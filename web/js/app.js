@@ -5,14 +5,14 @@
 import {
   yearToU, uToYear, spanInDays, solveSpan, snapSpan, U_MIN, NOW,
   fmtYear, fmtWhen, fmtPrecise, evRange, plotYear,
-} from './time.js?v=25';
-import { loadAll, findEvent, CATEGORIES, REGIONS, regionMeta, catLabel } from './data.js?v=25';
-import { CanvasView } from './canvas.js?v=25';
-import { loadPeople, personRecord, leaderboard, PRICING, ROLE_LABEL } from './people.js?v=25';
-import { store } from './store.js?v=25';
-import { auth } from './auth.js?v=25';
-import { drafts, prepareImages, toIssueText, MAX_IMAGES } from './drafts.js?v=25';
-import { observer, normalizeCode, formatCode } from './observer.js?v=25';
+} from './time.js?v=27';
+import { loadAll, findEvent, CATEGORIES, REGIONS, regionMeta, catLabel } from './data.js?v=27';
+import { CanvasView } from './canvas.js?v=27';
+import { loadPeople, personRecord, leaderboard, PRICING, ROLE_LABEL } from './people.js?v=27';
+import { store } from './store.js?v=27';
+import { auth } from './auth.js?v=27';
+import { drafts, prepareImages, toIssueText, MAX_IMAGES } from './drafts.js?v=27';
+import { observer, normalizeCode, formatCode } from './observer.js?v=27';
 
 const $ = (id) => document.getElementById(id);
 
@@ -85,6 +85,7 @@ const el = {
   cTitle: $('c-title'),
   cYear: $('c-year'),
   cEra: $('c-era'),
+  cCats: $('c-cats'),
   cRegion: $('c-region'),
   cTarget: $('c-target'),
   cNote: $('c-note'),
@@ -101,6 +102,8 @@ const el = {
 
 /** 'ad' 公元后 / 'bc' 公元前。界面永远填正数，负号在提交时才拼上去 */
 let composeEra = 'ad';
+/** 分类是九选多（一到三个），和底栏筛选条共用同一张 CATEGORIES 表 */
+let composeCats = [];
 
 let people = { list: [], byId: new Map(), humans: [] };
 let panelMode = null;   // 'person' | 'me' | 'crew'
@@ -609,7 +612,7 @@ function draftToEvent(d) {
     places: [],
     region,
     civilizations: [],
-    categories: ['culture'],
+    categories: Array.isArray(d.categories) && d.categories.length ? d.categories.slice(0, 3) : ['culture'],
     rank: 3,
     historicity: 'documented',
     part_of: null,
@@ -930,6 +933,10 @@ function bindInput() {
   el.cEra.addEventListener('click', (e) => {
     const b = e.target.closest('[data-era]');
     if (b) setEra(b.dataset.era);
+  });
+  el.cCats.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-cat]');
+    if (b) toggleCat(b.dataset.cat);
   });
   el.cYear.addEventListener('input', () => {
     // 只留数字：粘进来一个「公元前 1600」也能用
@@ -1631,11 +1638,41 @@ function setEra(era) {
   el.cYear.classList.remove('bad');
 }
 
+/* ---------- 分类 ---------- */
+
+/** 九个分类直接由 CATEGORIES 长出来，不另写一份，免得哪天加了类这里还是旧的 */
+function buildCatOptions() {
+  el.cCats.innerHTML = CATEGORIES
+    .map((c) => `<button type="button" class="cat" data-cat="${c.id}" aria-pressed="false">${esc(c.zh)}</button>`)
+    .join('');
+  syncCats();
+}
+
+function syncCats() {
+  el.cCats.querySelectorAll('[data-cat]').forEach((b) => {
+    const on = composeCats.includes(b.dataset.cat);
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+function toggleCat(id) {
+  const i = composeCats.indexOf(id);
+  if (i >= 0) composeCats.splice(i, 1);
+  else if (composeCats.length >= 3) {
+    setStatus('最多挑三个分类。挑得太杂等于没分类。', 'warn');
+    return;
+  } else composeCats.push(id);
+  syncCats();
+  el.cCats.classList.remove('bad');
+}
+
 function openCompose(kind = 'add') {
   if (panelMode) closePanel(false);
   // 抽屉与悬浮窗会互相遮挡，只留一个
   if (el.drawer.classList.contains('open')) closeDrawer(false);
   if (!el.cRegion.options.length) buildRegionOptions();
+  if (!el.cCats.children.length) buildCatOptions();
   el.cName.value = drafts.name || '';
   setKind(kind);
   setStatus('');
@@ -1658,6 +1695,8 @@ function resetCompose() {
   el.cTitle.value = '';
   el.cYear.value = '';
   setEra('ad');
+  composeCats = [];
+  if (el.cCats.children.length) syncCats();
   el.cTarget.value = '';
   el.cNote.value = '';
   el.cUrl.value = '';
@@ -1683,6 +1722,7 @@ function readCompose() {
     title,
     year,
     era: composeEra,
+    categories: composeCats.slice(),
     region: el.cRegion.value || 'ea',
     note: el.cNote.value.trim(),
     url: el.cUrl.value.trim(),
@@ -1698,11 +1738,23 @@ function saveCompose() {
     (composeKind === 'add' ? el.cTitle : el.cTarget).focus();
     return;
   }
-  // 年份可以留空（有些条目就是「约公元前 20 世纪」），但只要填了就得是能用的
-  if (composeKind === 'add' && el.cYear.value.trim() && d.year === 0) {
+  // 年份是必填：time.start.astronomical_year 是 schema 的必填整数，
+  // 而且星图就是按它定位的——没有年份，这颗星不知道该放在哪一年。
+  if (composeKind === 'add' && !el.cYear.value.trim()) {
+    setStatus('填个年份。星图按年份定位，没年份这颗星没地方放。', 'warn');
+    el.cYear.classList.add('bad');
+    el.cYear.focus();
+    return;
+  }
+  if (composeKind === 'add' && d.year === 0) {
     setStatus('没有公元 0 年。公元前 1 年之后直接就是公元 1 年。', 'warn');
     el.cYear.classList.add('bad');
     el.cYear.focus();
+    return;
+  }
+  if (composeKind === 'add' && !d.categories.length) {
+    setStatus('挑个分类，至少一个——星图底下那一排就是按它筛的。', 'warn');
+    el.cCats.classList.add('bad');
     return;
   }
   // 身份要先落下再存草稿：草稿的 credits 挂在这个观测者 id 上，不挂就没有分

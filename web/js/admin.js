@@ -16,8 +16,8 @@
  */
 
 import {
-  REGION, STATE_LABEL, normalize, parseAny, toEvent, blockOf, warnOf, today, slugFor,
-} from './review.js?v=25';
+  REGION, STATE_LABEL, CAT_ZH, normalize, parseAny, toEvent, blockOf, warnOf, today, slugFor,
+} from './review.js?v=27';
 
 const KEY = 'hg.review.v1';
 const DRAFT_KEY = 'hg.drafts.v1';
@@ -256,6 +256,9 @@ function renderDetail() {
     <div class="d-meta">
       <span>${item.year != null ? `${esc(item.year)} 年` : '无年份'}</span>
       <span>${esc(REGION[item.region] || item.region)}</span>
+      ${item.categories?.length
+        ? `<span>${item.categories.map((c) => esc(CAT_ZH[c] || c)).join(' · ')}</span>`
+        : '<span style="color:var(--no)">无分类</span>'}
       <span>提交 ${esc(item.at)}</span>
       <span>署名 ${esc(item.name || '匿名')}</span>
       ${item.obs ? `<span class="mono">${esc(item.obs)}</span>` : '<span style="color:var(--no)">无观测者 id</span>'}

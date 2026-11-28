@@ -79,6 +79,10 @@ export const drafts = {
       title: String(input.title || '').trim().slice(0, 60),
       year: Number.isFinite(input.year) ? input.year : null,
       region: input.region || 'easia',
+      // 分类是条目的一等属性：星图底栏按它筛，缺了就只能全塞进「文化」
+      categories: Array.isArray(input.categories)
+        ? input.categories.filter((c) => typeof c === 'string').slice(0, 3)
+        : [],
       // 百科条目不是一句话：正文给到 6000 字，够写起因经过结果，也够并列两种说法
       note: String(input.note || '').trim().slice(0, 6000),
       url: String(input.url || '').trim(),

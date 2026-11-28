@@ -831,6 +831,32 @@ button {
 .yr input { border-radius: 0 1px 1px 0; min-width: 0; }
 .yr input.bad { border-color: rgba(214, 106, 96, 0.7); }
 
+/* 分类：九个能点的方块，和底栏那排筛选是同一套语义 */
+.cat-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.cat {
+  padding: 8px 15px;
+  font-size: 14.5px;
+  letter-spacing: 0.05em;
+  color: var(--dim2);
+  background: rgba(255, 255, 255, 0.012);
+  border: 1px solid rgba(198, 161, 91, 0.22);
+  border-radius: 2px;
+  transition: color 0.16s, border-color 0.16s, background 0.16s;
+}
+.cat:hover { color: var(--brass); border-color: rgba(198, 161, 91, 0.5); }
+.cat.on {
+  color: #17130a;
+  font-weight: 500;
+  background: linear-gradient(180deg, #d9ba7c, #b8913f);
+  border-color: #b8913f;
+}
+.cat-pick.bad {
+  padding: 7px;
+  margin: -7px;
+  border: 1px dashed rgba(214, 106, 96, 0.55);
+  border-radius: 2px;
+}
+
 /* 三种用途共用一套字段：加条目要年份与区域，补出处只要「哪一条」 */
 #compose[data-kind="fix"] .only-add { display: none; }
 #compose[data-kind="add"] .only-fix { display: none; }

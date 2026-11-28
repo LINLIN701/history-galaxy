@@ -14,6 +14,13 @@ export const REGION = {
 
 export const STATE_LABEL = { pending: '待审', approved: '已通过', rejected: '已驳回' };
 
+/** 白名单照抄 data/schema/event.schema.json 的 categories.items.enum */
+export const CAT_IDS = ['person', 'war', 'economy', 'geo', 'tech', 'thought', 'culture', 'polity', 'disease'];
+export const CAT_ZH = {
+  person: '人物', war: '战争', economy: '经济', geo: '地理', tech: '科技',
+  thought: '思想', culture: '文化', polity: '政法', disease: '疾病',
+};
+
 export const today = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -27,7 +34,11 @@ export function normalize(d) {
     title: String(d.title || '').trim().slice(0, 80),
     year: Number.isFinite(yearNum) ? yearNum : null,
     region: REGION[d.region] ? d.region : 'ea',
-    note: String(d.note || d.summary || '').trim().slice(0, 600),
+    // 分类由投稿人自己挑，这里只做白名单过滤，不替他补默认值
+    categories: Array.isArray(d.categories)
+      ? d.categories.filter((c) => CAT_IDS.includes(c)).slice(0, 3)
+      : [],
+    note: String(d.note || d.summary || '').trim().slice(0, 6000),
     url: String(d.url || '').trim().slice(0, 500),
     name: String(d.name || '').trim().slice(0, 24),
     obs: String(d.obs || '').trim().slice(0, 40),
@@ -58,11 +69,15 @@ export function parseMarkdown(text) {
       const sig = get('署名');
       const m = /观测者\s*`([^`]+)`/.exec(sig);
       const yearRaw = get('年份');
+      const cats = get('分类').split(/[、,，/\s]+/)
+        .map((t) => Object.keys(CAT_ZH).find((id) => CAT_ZH[id] === t))
+        .filter(Boolean);
       return normalize({
         kind,
         title,
         year: yearRaw ? Number(yearRaw) : null,
         region: get('区域'),
+        categories: cats,
         note: get('说明'),
         url: get('出处'),
         name: m ? sig.replace(/｜.*$/, '').trim() : sig,
@@ -145,7 +160,9 @@ export function toEvent(item) {
     places: [],
     region: item.region,
     civilizations: [],
-    categories: ['culture'],
+    categories: Array.isArray(item.categories) && item.categories.length
+      ? item.categories.slice(0, 3)
+      : ['culture'],
     rank: 3,
     historicity: 'documented',
     part_of: null,
