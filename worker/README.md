@@ -1,5 +1,8 @@
 # 登录服务（Cloudflare Worker）
 
+> 想要部署在自己服务器上（不需要 Cloudflare 账号），用 `server/README.md` 那份——
+> Node 22 + SQLite，零依赖，接口与这里完全一致。
+
 一个约 300 行的 Worker，只做四件事：换 OAuth token、认人、发会话、同步收藏。
 **不代理任何 GitHub 写操作**——提交条目仍然走 Issue / PR，那里有更严格的认证。
 
