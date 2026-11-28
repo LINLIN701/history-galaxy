@@ -1679,6 +1679,60 @@ button {
 }
 .p-act:hover { color: var(--brass-hi); border-color: var(--brass); background: rgba(198, 161, 91, 0.08); }
 
+/* ---- 观测者身份：一串恢复码就是账号 ---- */
+.obs-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 10px 0 8px;
+}
+.obs-code {
+  padding: 7px 12px;
+  font-size: 17px;
+  letter-spacing: 0.14em;
+  color: var(--brass-hi);
+  border: 1px solid rgba(198, 161, 91, 0.34);
+  border-radius: 1px;
+  background: rgba(198, 161, 91, 0.06);
+  user-select: all;
+}
+.p-mini {
+  padding: 5px 10px;
+  font-size: 12.5px;
+  letter-spacing: 0.05em;
+  color: var(--dim);
+  border: 1px solid var(--line);
+  border-radius: 1px;
+  font-family: inherit;
+  transition: color 0.16s, border-color 0.16s, background 0.16s;
+}
+.p-mini:hover { color: var(--brass-hi); border-color: rgba(198, 161, 91, 0.5); background: rgba(198, 161, 91, 0.07); }
+.p-note { margin: 8px 0 0; font-size: 13px; line-height: 1.7; color: var(--dim2); }
+.p-sec .p-score { margin-top: 12px; padding-top: 12px; }
+
+.obs-restore {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.obs-input {
+  width: 150px;
+  padding: 8px 11px;
+  font-size: 15px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--brass-hi);
+  background: var(--ink-1);
+  border: 1px solid rgba(198, 161, 91, 0.28);
+  border-radius: 1px;
+}
+.obs-input:focus { border-color: var(--brass); outline: none; }
+.obs-input::placeholder { color: var(--dim2); letter-spacing: 0.12em; }
+.obs-hint { margin-top: 8px; font-size: 13px; color: var(--brass); min-height: 1em; }
+
 /* 参与面板：三条能真动手的路径，不是三句口号 */
 .j-card {
   margin-top: 12px;

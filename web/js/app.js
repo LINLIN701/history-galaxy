@@ -5,13 +5,14 @@
 import {
   yearToU, uToYear, spanInDays, solveSpan, snapSpan, U_MIN, NOW,
   fmtYear, fmtWhen, fmtPrecise, evRange, plotYear,
-} from './time.js?v=21';
-import { loadAll, findEvent, CATEGORIES, REGIONS, regionMeta, catLabel } from './data.js?v=21';
-import { CanvasView } from './canvas.js?v=21';
-import { loadPeople, personRecord, leaderboard, PRICING, ROLE_LABEL } from './people.js?v=21';
-import { store } from './store.js?v=21';
-import { auth } from './auth.js?v=21';
-import { drafts, prepareImages, toIssueText, MAX_IMAGES } from './drafts.js?v=21';
+} from './time.js?v=22';
+import { loadAll, findEvent, CATEGORIES, REGIONS, regionMeta, catLabel } from './data.js?v=22';
+import { CanvasView } from './canvas.js?v=22';
+import { loadPeople, personRecord, leaderboard, PRICING, ROLE_LABEL } from './people.js?v=22';
+import { store } from './store.js?v=22';
+import { auth } from './auth.js?v=22';
+import { drafts, prepareImages, toIssueText, MAX_IMAGES } from './drafts.js?v=22';
+import { observer, normalizeCode, formatCode } from './observer.js?v=22';
 
 const $ = (id) => document.getElementById(id);
 
@@ -98,6 +99,8 @@ const el = {
 
 let people = { list: [], byId: new Map(), humans: [] };
 let panelMode = null;   // 'person' | 'me' | 'crew'
+/** 「我的」面板里正在输入恢复码时不整块重绘，否则输入框会被冲掉 */
+let meRestoreMode = false;
 
 let events = [];
 let cv = null;
@@ -605,7 +608,16 @@ function draftToEvent(d) {
     claims: d.url ? [{ statement: '本机记录的一条来源', url: d.url, source_type: 'user-link', license: '未记' }] : [],
     status: 'draft',
     provenance: { ai_assisted: false, created_at: d.at },
-    credits: d.name ? [{ by: '__local', role: 'author', at: d.at, note: d.name }] : [],
+    credits: observer.id
+      // 署名挂在本机观测者 id 上，不写 '__local'——后者不在 people.json 里，
+      // 永远进不了计分。补出处/纠错按 verify 计，新增按 author 计（定价表最低两档）。
+      ? [{
+        by: observer.id,
+        role: d.kind === 'fix' ? 'verify' : 'author',
+        at: d.at,
+        note: d.name || observer.name,
+      }]
+      : [],
     images: d.images || [],
     _title: d.title,
     _summary: d.note,
@@ -859,7 +871,19 @@ function bindInput() {
 
   // 昵称是就地编辑的一个 input：边打边存，不弹窗、不点保存
   el.panelBody.addEventListener('input', (e) => {
-    if (e.target.id === 'me-name') drafts.setName(e.target.value);
+    if (e.target.id === 'me-name') {
+      drafts.setName(e.target.value);
+      // 有身份就顺手改名；id 跟着恢复码走，改昵称不影响积分归属
+      if (observer.get()) observer.adopt(e.target.value);
+    }
+    if (e.target.id === 'obs-code') setMeHint('');
+  });
+  el.panelBody.addEventListener('change', (e) => {
+    // 只写了昵称、还没提交过：落到 change 再建身份，免得边打字边生成
+    if (e.target.id === 'me-name' && !observer.get() && e.target.value.trim()) {
+      observer.adopt(e.target.value);
+      renderMe();
+    }
   });
 
   /* 参与：悬浮按钮 → 悬浮窗。这是全站唯一的「动手」入口，所以从顶栏挪到了拇指边 */
@@ -928,6 +952,23 @@ function bindInput() {
     if (act.dataset.act === 'crew') { openPanel('crew'); return; }
     if (act.dataset.act === 'join') { closePanel(); openCompose(); return; }
     if (act.dataset.act === 'gate') { openGate(); return; }
+    if (act.dataset.act === 'obs-copy') {
+      copyText(formatCode(observer.code || '')).then((ok) => {
+        act.textContent = ok ? '已复制' : '复制失败';
+        setTimeout(() => { act.textContent = '复制'; }, 1600);
+      });
+      return;
+    }
+    if (act.dataset.act === 'obs-restore') { meRestoreMode = true; renderMe(); setTimeout(() => $('obs-code')?.focus(), 30); return; }
+    if (act.dataset.act === 'obs-cancel') { meRestoreMode = false; renderMe(); return; }
+    if (act.dataset.act === 'obs-apply') {
+      const code = normalizeCode($('obs-code')?.value || '');
+      if (!code) { setMeHint('恢复码是 8 位，字母数字都算，中间那道横杠可写可不写'); return; }
+      observer.restore(code, drafts.name);
+      meRestoreMode = false;
+      renderMe();
+      return;
+    }
     if (act.dataset.act === 'signout') {
       act.disabled = true;
       act.textContent = '正在退出…';
@@ -1044,6 +1085,8 @@ function hideTip() { if (tipEl) tipEl.style.opacity = 0; }
 let sideWasOpen = false;
 
 function openPanel(mode, key = null, push = true) {
+  // 恢复码输入框只在这次打开里有效，重进不该还挂着上次没提交的半截输入
+  meRestoreMode = false;
   panelMode = mode;
   el.panel.classList.add('open');
   el.panel.setAttribute('aria-hidden', 'false');
@@ -1314,6 +1357,22 @@ function renderPerson(id) {
     </div>`;
 }
 
+/** 恢复码的输入行。就地展开，不弹窗——弹窗会盖住他正要对照的数字 */
+function restoreForm() {
+  return `<div class="obs-restore">
+      <input id="obs-code" class="obs-input mono" placeholder="XXXX-XXXX" maxlength="9"
+             autocomplete="off" spellcheck="false" aria-label="恢复码" />
+      <button class="p-mini" data-act="obs-apply">接回</button>
+      <button class="p-mini" data-act="obs-cancel">取消</button>
+    </div>
+    <div id="obs-hint" class="obs-hint" role="status"></div>`;
+}
+
+function setMeHint(msg) {
+  const box = $('obs-hint');
+  if (box) box.textContent = msg;
+}
+
 function renderMe() {
   const s = store.stats(events.length);
   const readIds = store.readIds();
@@ -1324,6 +1383,22 @@ function renderMe() {
     ? people.list.find((p) => p.github && p.github.toLowerCase() === String(me.login).toLowerCase())
     : null;
   const own = drafts.items();
+  const obs = observer.get();
+
+  /**
+   * 积分分两段算，绝不混成一个数：
+   *   待入账 = 本机草稿按定价表预估，只有自己看得见，随时可能被删；
+   *   已入册 = 公共库里 credits 署了这个 id 的，合并进库才有。
+   * 加起来是「这份身份一共做了多少事」，标在括号里的是构成。
+   */
+  const local = personRecord(own.map(draftToEvent), observer.id || '__none__');
+  const booked = obs ? personRecord(events, observer.id) : null;
+  const onBook = obs ? people.byId.get(observer.id) : null;
+  const totals = Object.keys(PRICING).reduce((acc, r) => {
+    acc[r] = (local.totals[r] || 0) + (booked?.totals[r] || 0);
+    return acc;
+  }, {});
+  const score = local.score + (booked?.score || 0);
 
   cv.setHighlight(readIds.length ? readIds : null);
   dirty = true;
@@ -1354,8 +1429,8 @@ function renderMe() {
   }).join('');
 
   el.panelBody.innerHTML = `
-    <div class="p-kicker">我的 · Local</div>
-    <input id="me-name" class="me-name" value="${esc(drafts.name)}" placeholder="起个昵称"
+    <div class="p-kicker">我的 · 观测者</div>
+    <input id="me-name" class="me-name" value="${esc(drafts.name || observer.name)}" placeholder="起个昵称"
            maxlength="24" aria-label="我的昵称" />
     <div class="p-sub">
       ${me ? `<a href="https://github.com/${esc(me.login)}" target="_blank" rel="noopener">@${esc(me.login)}</a> · ` : ''}
@@ -1366,6 +1441,34 @@ function renderMe() {
       <div class="p-stat"><b>${own.length}</b><i>提交</i></div>
       <div class="p-stat"><b>${s.favorites}</b><i>收藏</i></div>
       <div class="p-stat"><b>${s.read}</b><i>读过</i></div>
+    </div>
+
+    <div class="p-sec">
+      <h4>积分${onBook ? ' · 已在册' : ''}</h4>
+      <div class="p-score">
+        <span class="p-score-n">${score}</span>
+        <span class="p-score-u">分</span>
+        <span class="p-score-cap">待入账 ${local.score}${booked?.score ? ` · 已入册 ${booked.score}` : ''}</span>
+      </div>
+      <div class="p-bars">${scoreBars(totals)}</div>
+      <p class="p-note">每条按最低档预估：新增 10 分、补出处 20 分。合并进公共库、写进 credits 之后，才算入册。</p>
+      ${onBook ? `<a class="p-mini" href="#/u/${esc(onBook.id)}">看公开主页</a>` : ''}
+    </div>
+
+    <div class="p-sec">
+      <h4>观测者身份</h4>
+      ${obs
+        ? `<div class="obs-row">
+             <span class="obs-code mono">${esc(formatCode(obs.code))}</span>
+             <button class="p-mini" data-act="obs-copy">复制</button>
+             <button class="p-mini" data-act="obs-restore">换设备</button>
+           </div>
+           <p class="p-note">这串码就是身份本身。抄在纸上或备忘录里，换电脑、换浏览器输进去，<b>已经入册的分</b>就跟着回来。草稿只在这台设备上，不走。</p>
+           ${meRestoreMode ? restoreForm() : ''}`
+        : `<p>还没有。填个昵称、提交一条，就会自动生成一串恢复码——不用注册，不用邮箱，不用 GitHub。已经存下的草稿会在有了身份之后一并开始计分。</p>
+           ${meRestoreMode
+             ? restoreForm()
+             : '<button class="p-act" data-act="obs-restore">我有恢复码</button>'}`}
     </div>
 
     <div class="p-sec">
@@ -1560,6 +1663,10 @@ function saveCompose() {
     el.cYear.focus();
     return;
   }
+  // 身份要先落下再存草稿：草稿的 credits 挂在这个观测者 id 上，不挂就没有分
+  const freshId = observer.adopt(d.name || drafts.name);
+  if (!d.name && observer.name) d.name = observer.name;
+
   try {
     drafts.add(d);
   } catch (e) {
@@ -1568,10 +1675,15 @@ function saveCompose() {
       : '没存住，稍后再试一次。', 'warn');
     return;
   }
-  const made = d.kind === 'add' ? '已存到这台设备' : '已存到这台设备';
-  setStatus(`${made} · 还没进公共库，在「我的」里能看到。`, 'ok');
   resetCompose();
-  setTimeout(closeCompose, 1400);
+  if (freshId) {
+    // 第一次提交顺手建了身份：这串码是全站唯一要用户抄下来的东西，别让它一闪而过
+    setStatus(`已存 · 你的恢复码 ${formatCode(observer.code)}，抄下来就能换设备接着算分`, 'ok');
+    setTimeout(closeCompose, 7000);
+  } else {
+    setStatus('已存到这台设备 · 还没进公共库，在「我的」里能看到。', 'ok');
+    setTimeout(closeCompose, 1400);
+  }
   if (panelMode === 'me') renderMe();
 }
 
@@ -1601,7 +1713,7 @@ async function exportCompose() {
     setStatus('先写个标题再导出', 'warn');
     return;
   }
-  const ok = await copyText(toIssueText(d, d.name || drafts.name));
+  const ok = await copyText(toIssueText(d, d.name || drafts.name, observer.id));
   setStatus(ok
     ? '已复制 · 贴到仓库的 issue 或 PR 里就能进公共库（图片要单独附）'
     : '复制没成功，检查一下浏览器的剪贴板权限', ok ? 'ok' : 'warn');

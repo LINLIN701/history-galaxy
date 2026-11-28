@@ -158,7 +158,7 @@ export async function prepareImages(files) {
 }
 
 /** 导出成一段能直接贴进 issue 的文本。图片没法跟着文本走，如实写明。 */
-export function toIssueText(d, name) {
+export function toIssueText(d, name, personId) {
   const lines = [];
   lines.push(d.kind === 'add' ? `### 新条目：${d.title || '（未填标题）'}` : `### 补出处 / 纠错：${d.title || '（未填条目）'}`);
   if (d.year != null) lines.push(`- 年份：${d.year}`);
@@ -166,7 +166,8 @@ export function toIssueText(d, name) {
   if (d.note) lines.push(`- 说明：${d.note}`);
   if (d.url) lines.push(`- 出处：${d.url}`);
   if (d.images?.length) lines.push(`- 图片：${d.images.length} 张（需要单独附上，文本里带不走）`);
-  lines.push(`- 署名：${name || '匿名'}`);
+  // 带观测者 id 出去，合并时才能把这条挂回同一个人的积分，而不是记成匿名
+  lines.push(`- 署名：${name || '匿名'}${personId ? ` ｜ 观测者 \`${personId}\`` : ''}`);
   lines.push(`- 记录于：${d.at}`);
   return lines.join('\n');
 }
