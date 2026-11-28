@@ -9,7 +9,7 @@
  * 拼用户输入以外的东西，风险面很小；就算丢了，拿到的也只是「读自己的收藏」。
  */
 
-import { AUTH_BASE } from './config.js?v=27';
+import { AUTH_BASE } from './config.js?v=29';
 
 const TOKEN_KEY = 'hg.token.v1';
 

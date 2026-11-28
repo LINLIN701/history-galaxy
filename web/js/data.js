@@ -126,7 +126,7 @@ export function findEvent(events, key) {
  * 同一区域的事件如果都画在列中线上，密集年代会连成一根柱子，看着像柱状图。
  * 列内的横向位置不编码任何信息，所以可以让它散开，形成星团的宽度。
  */
-function jitter(id) {
+export function jitter(id) {
   let h = 2166136261;
   for (let i = 0; i < id.length; i++) {
     h ^= id.charCodeAt(i);

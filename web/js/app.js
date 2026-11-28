@@ -5,14 +5,14 @@
 import {
   yearToU, uToYear, spanInDays, solveSpan, snapSpan, U_MIN, NOW,
   fmtYear, fmtWhen, fmtPrecise, evRange, plotYear,
-} from './time.js?v=27';
-import { loadAll, findEvent, CATEGORIES, REGIONS, regionMeta, catLabel } from './data.js?v=27';
-import { CanvasView } from './canvas.js?v=27';
-import { loadPeople, personRecord, leaderboard, PRICING, ROLE_LABEL } from './people.js?v=27';
-import { store } from './store.js?v=27';
-import { auth } from './auth.js?v=27';
-import { drafts, prepareImages, toIssueText, MAX_IMAGES } from './drafts.js?v=27';
-import { observer, normalizeCode, formatCode } from './observer.js?v=27';
+} from './time.js?v=29';
+import { loadAll, findEvent, jitter, CATEGORIES, REGIONS, regionMeta, catLabel } from './data.js?v=29';
+import { CanvasView } from './canvas.js?v=29';
+import { loadPeople, personRecord, leaderboard, PRICING, ROLE_LABEL } from './people.js?v=29';
+import { store } from './store.js?v=29';
+import { auth } from './auth.js?v=29';
+import { drafts, prepareImages, toIssueText, MAX_IMAGES } from './drafts.js?v=29';
+import { observer, normalizeCode, formatCode } from './observer.js?v=29';
 
 const $ = (id) => document.getElementById(id);
 
@@ -639,6 +639,33 @@ function draftToEvent(d) {
 }
 
 /**
+ * 本机草稿 → 星图能画的条目。
+ *
+ * 以前「发布」只是写进 localStorage，星图读的是 data/ 的 JSON，两边不通，
+ * 于是用户点了发布、在星图上找不到自己那条。`events` 是星图唯一的数据源，
+ * 所以草稿也必须进这个数组——只是要带 _local，让人一眼看出它还没进公共库。
+ */
+function localDraftEvents() {
+  return drafts.items().map((d) => {
+    const ev = draftToEvent(d);
+    ev._regionIndex = REGIONS.findIndex((r) => r.id === ev.region);
+    ev._jx = jitter(ev.id);
+    return ev;
+  });
+}
+
+/** 草稿增删之后重画：只换 events 数组，视野和缩放一律不动 */
+function refreshLocalStars() {
+  const mine = new Set(localDraftEvents().map((e) => e.id));
+  events = events.filter((e) => !e._local || mine.has(e.id));
+  for (const ev of localDraftEvents()) {
+    if (!events.some((e) => e.id === ev.id)) events.push(ev);
+  }
+  cv.setEvents(events);
+  dirty = true;
+}
+
+/**
  * 关抽屉。默认把视野送回点开这颗星之前的位置——
  * 放大是为了看清一颗星，不是为了离开原来的地方。
  */
@@ -964,7 +991,10 @@ function bindInput() {
     const own = e.target.closest('[data-own]');
     if (own) {
       const d = drafts.get(own.dataset.own);
-      if (d) openDrawer(draftToEvent(d));
+      // 用星图里那一份对象（带 _jx / _regionIndex），而不是新转一份，
+      // 这样 flyToEvent 才能真的飞到那颗星；光开抽屉会让人找不到它在哪
+      const ev = events.find((e) => e._local && e.id === d?.id) || (d ? draftToEvent(d) : null);
+      if (ev) selectEvent(ev);
       return;
     }
 
@@ -1045,6 +1075,7 @@ function bindInput() {
         return;
       }
       drafts.remove(del.dataset.del);
+      refreshLocalStars();
       closeDrawer(false);
       if (panelMode === 'me') renderMe();
     }
@@ -1770,12 +1801,13 @@ function saveCompose() {
     return;
   }
   resetCompose();
+  refreshLocalStars();   // 立刻出现在星图上，不用刷新页面
   if (freshId) {
     // 第一次提交顺手建了身份：这串码是全站唯一要用户抄下来的东西，别让它一闪而过
     setStatus(`已存 · 你的恢复码 ${formatCode(observer.code)}，抄下来就能换设备接着算分`, 'ok');
     setTimeout(closeCompose, 7000);
   } else {
-    setStatus('已存到这台设备 · 还没进公共库，在「我的」里能看到。', 'ok');
+    setStatus('已加入星图（只有这台设备看得到）· 还没进公共库，点右边的星能看到「本机草稿」标记。', 'ok');
     setTimeout(closeCompose, 1400);
   }
   if (panelMode === 'me') renderMe();
@@ -1893,7 +1925,7 @@ async function boot() {
   try {
     const { events: list, failed } = await loadAll('../data');
     if (!list.length) throw new Error('没有读到任何事件数据');
-    events = list;
+    events = [...list, ...localDraftEvents()];
     cv.setEvents(events);
     // 一条 published 都没有，就别让界面看起来像「已发布 48 条」。
     // 等第一批出处补完、状态转成 published，这行提示自己会消失。
