@@ -37,6 +37,62 @@ function randomToken() {
   return Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
 }
 
+/* ---------------- 邮箱账号：只用 Web Crypto，不引第三方库 ---------------- */
+
+const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)))
+  .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+const fromB64url = (s) => Uint8Array.from(
+  atob(String(s).replace(/-/g, '+').replace(/_/g, '/')),
+  (c) => c.charCodeAt(0)
+);
+
+/** 12 万次 PBKDF2-SHA256。慢一点没关系，登录不是高频操作。 */
+async function derivePassword(password, saltBytes) {
+  const key = await crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt: saltBytes, iterations: 120000, hash: 'SHA-256' }, key, 256
+  );
+  return b64url(bits);
+}
+
+function newSalt() {
+  const b = new Uint8Array(16);
+  crypto.getRandomValues(b);
+  return b;
+}
+
+/** 新建一个 30 天会话，GitHub 与邮箱账号共用同一张 sessions 表 */
+async function issueSession(env, userId) {
+  const token = randomToken();
+  await env.DB.prepare(
+    'INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)'
+  ).bind(token, userId, nowISO(), addDays(SESSION_DAYS)).run();
+  return token;
+}
+
+function publicUser(row, token) {
+  return {
+    id: String(row.id),
+    login: row.login,
+    name: row.name || null,
+    email: row.email || null,
+    points: Number(row.points || 0),
+    role: row.role || 'member',
+    joined: row.created_at,
+    token,
+  };
+}
+
+function isAdmin(env, req) {
+  const key = env.ADMIN_KEY;
+  if (!key) return false;
+  const got = req.headers.get('X-Admin-Key') || '';
+  return got.length === key.length && got === key;
+}
+
 function allowedOrigins(env) {
   return String(env.APP_ORIGIN || '')
     .split(',')
@@ -84,7 +140,7 @@ async function currentUser(env, req) {
   if (!token) return null;
 
   const row = await env.DB.prepare(
-    `SELECT u.id, u.login, u.name, u.avatar, u.created_at, s.expires_at
+    `SELECT u.id, u.login, u.name, u.avatar, u.email, u.points, u.role, u.created_at, s.expires_at
        FROM sessions s JOIN users u ON u.id = s.user_id
       WHERE s.token = ?`
   )
@@ -109,6 +165,9 @@ async function currentUser(env, req) {
     login: row.login,
     name: row.name || null,
     avatar: row.avatar || null,
+    email: row.email || null,
+    points: Number(row.points || 0),
+    role: row.role || 'member',
     joined: row.created_at,
     token,
   };
@@ -126,6 +185,18 @@ export default {
     }
 
     try {
+      // 邮箱账号：注册 / 登录，不需要 GitHub
+      if (path === '/api/register' && req.method === 'POST') return await register(env, req);
+      if (path === '/api/login' && req.method === 'POST') return await passwordLogin(env, req);
+
+      // 投稿：登录用户写自己的，维护者用 ADMIN_KEY 读全部并裁决
+      if (path === '/api/submissions' && req.method === 'POST') return await submit(env, req);
+      if (path === '/api/submissions' && req.method === 'GET') return await mySubmissions(env, req);
+      if (path === '/api/admin/submissions' && req.method === 'GET') return await adminList(env, req);
+      if (path.startsWith('/api/admin/submissions/') && req.method === 'POST') {
+        return await adminDecide(env, req, path.slice('/api/admin/submissions/'.length));
+      }
+
       if (path === '/login' && req.method === 'GET') return await login(env, req);
       if (path === '/callback' && req.method === 'GET') return await callback(env, req, url);
       if (path === '/me' && req.method === 'GET') return await me(env, req);
@@ -140,6 +211,156 @@ export default {
     return json(env, req, { error: 'not_found' }, 404);
   },
 };
+
+/* ---------------- 邮箱账号：注册 / 登录 ---------------- */
+
+async function register(env, req) {
+  const b = await req.json().catch(() => null);
+  const email = String(b?.email || '').trim().toLowerCase();
+  const password = String(b?.password || '');
+  const name = String(b?.name || '').trim().slice(0, 24);
+
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return json(env, req, { error: 'bad_email', detail: '邮箱格式不对' }, 400);
+  }
+  if (password.length < 8) {
+    return json(env, req, { error: 'weak_password', detail: '密码至少 8 位' }, 400);
+  }
+  const exists = await env.DB.prepare('SELECT 1 FROM users WHERE email = ? OR login = ?')
+    .bind(email, email).first();
+  if (exists) return json(env, req, { error: 'exists', detail: '这个邮箱已经注册过' }, 409);
+
+  const salt = newSalt();
+  const hash = await derivePassword(password, salt);
+  const id = `u_${Array.from(crypto.getRandomValues(new Uint8Array(12)),
+    (x) => x.toString(16).padStart(2, '0')).join('')}`;
+  const display = name || email.split('@')[0];
+  const ts = nowISO();
+  await env.DB.prepare(
+    `INSERT INTO users (id, login, name, email, pw_hash, pw_salt, points, role, created_at, last_seen)
+     VALUES (?, ?, ?, ?, ?, ?, 0, 'member', ?, ?)`
+  ).bind(id, email, display, email, hash, b64url(salt), ts, ts).run();
+
+  const token = await issueSession(env, id);
+  return json(env, req, {
+    token,
+    user: publicUser({ id, login: email, name: display, email, points: 0, role: 'member', created_at: ts }, token),
+  });
+}
+
+async function passwordLogin(env, req) {
+  const b = await req.json().catch(() => null);
+  const email = String(b?.email || '').trim().toLowerCase();
+  const password = String(b?.password || '');
+  const row = await env.DB.prepare('SELECT * FROM users WHERE email = ?').bind(email).first();
+  // 没这个账号也算密码错：别告诉对方「邮箱不存在」
+  if (!row || !row.pw_hash || !row.pw_salt) {
+    return json(env, req, { error: 'invalid', detail: '邮箱或密码不对' }, 401);
+  }
+  const calc = await derivePassword(password, fromB64url(row.pw_salt));
+  if (calc !== row.pw_hash) {
+    return json(env, req, { error: 'invalid', detail: '邮箱或密码不对' }, 401);
+  }
+  const token = await issueSession(env, row.id);
+  return json(env, req, { token, user: publicUser(row, token) });
+}
+
+/* ---------------- 投稿：用户写，维护者裁决 ---------------- */
+
+const newSubId = () => `s_${Date.now().toString(36)}${Array.from(
+  crypto.getRandomValues(new Uint8Array(4)), (x) => x.toString(16).padStart(2, '0')
+).join('')}`;
+
+async function submit(env, req) {
+  const u = await currentUser(env, req);
+  if (!u) return json(env, req, { error: 'unauthorized', detail: '先登录再投稿' }, 401);
+
+  const b = await req.json().catch(() => null);
+  if (!b || typeof b !== 'object' || typeof b.title !== 'string' || !b.title.trim()) {
+    return json(env, req, { error: 'bad_request', detail: '缺标题' }, 400);
+  }
+  if (!Number.isInteger(Number(b.year))) {
+    return json(env, req, { error: 'bad_request', detail: '缺年份' }, 400);
+  }
+  if (!Array.isArray(b.categories) || !b.categories.length) {
+    return json(env, req, { error: 'bad_request', detail: '至少选一个分类' }, 400);
+  }
+  const raw = JSON.stringify(b);
+  if (raw.length > 1_500_000) {
+    return json(env, req, { error: 'too_large', detail: '这条太大了，少放两张图' }, 413);
+  }
+
+  const id = newSubId();
+  await env.DB.prepare(
+    `INSERT INTO submissions (id, user_id, payload, state, created_at)
+     VALUES (?, ?, ?, 'pending', ?)`
+  ).bind(id, u.id, raw, nowISO()).run();
+  return json(env, req, { ok: true, id, state: 'pending' });
+}
+
+async function mySubmissions(env, req) {
+  const u = await currentUser(env, req);
+  if (!u) return json(env, req, { error: 'unauthorized' }, 401);
+  const rows = await env.DB.prepare(
+    `SELECT id, state, reason, points, created_at, decided_at, payload
+       FROM submissions WHERE user_id = ? ORDER BY created_at DESC LIMIT 100`
+  ).bind(u.id).all();
+  return json(env, req, {
+    items: (rows.results || []).map((r) => ({
+      id: r.id, state: r.state, reason: r.reason, points: r.points,
+      created_at: r.created_at, decided_at: r.decided_at,
+      payload: JSON.parse(r.payload),
+    })),
+  });
+}
+
+async function adminList(env, req) {
+  if (!isAdmin(env, req)) return json(env, req, { error: 'forbidden' }, 403);
+  const rows = await env.DB.prepare(
+    `SELECT s.id, s.user_id, s.state, s.reason, s.points, s.created_at, s.decided_at, s.payload,
+            u.login, u.name, u.email
+       FROM submissions s LEFT JOIN users u ON u.id = s.user_id
+      ORDER BY CASE s.state WHEN 'pending' THEN 0 ELSE 1 END, s.created_at DESC
+      LIMIT 200`
+  ).all();
+  return json(env, req, {
+    items: (rows.results || []).map((r) => ({
+      id: r.id, user_id: r.user_id, state: r.state, reason: r.reason, points: r.points,
+      created_at: r.created_at, decided_at: r.decided_at,
+      author: r.name || r.login || r.email || r.user_id,
+      payload: JSON.parse(r.payload),
+    })),
+  });
+}
+
+async function adminDecide(env, req, id) {
+  if (!isAdmin(env, req)) return json(env, req, { error: 'forbidden' }, 403);
+  const row = await env.DB.prepare('SELECT * FROM submissions WHERE id = ?').bind(id).first();
+  if (!row) return json(env, req, { error: 'not_found' }, 404);
+
+  const b = await req.json().catch(() => null);
+  const state = b?.state === 'approved' || b?.state === 'rejected' ? b.state : null;
+  if (!state) return json(env, req, { error: 'bad_request', detail: 'state 要是 approved 或 rejected' }, 400);
+
+  // 重复点「通过」不能重复加分：只有从非 approved 变成 approved 才计分
+  const firstApproval = state === 'approved' && row.state !== 'approved';
+  const p = JSON.parse(row.payload);
+  const fallback = p.kind === 'fix' ? 20 : 10;
+  const given = Number(b?.points);
+  const points = firstApproval
+    ? (Number.isFinite(given) ? Math.max(0, Math.min(100, Math.round(given))) : fallback)
+    : Number(row.points || 0);
+
+  await env.DB.prepare(
+    'UPDATE submissions SET state = ?, reason = ?, points = ?, decided_at = ? WHERE id = ?'
+  ).bind(state, String(b?.reason || '').slice(0, 500), points, nowISO(), id).run();
+
+  if (firstApproval) {
+    await env.DB.prepare('UPDATE users SET points = points + ? WHERE id = ?')
+      .bind(points, row.user_id).run();
+  }
+  return json(env, req, { ok: true, id, state, points });
+}
 
 /* ---------------- 登录 ---------------- */
 
