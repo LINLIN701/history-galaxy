@@ -49,7 +49,7 @@ data/schema/    数据 schema 与分类词表
 data/topics/    按专题组织的事件数据（一个专题一个目录）
 web/            前端（零构建原生 ES modules + Canvas 2D）
 worker/         登录服务（Cloudflare Worker + D1，免费额度内，约 300 行；默认不启用）
-tools/          零依赖校验器与导入脚本
+tools/          零依赖校验器、导入脚本、审核台合并脚本
 ```
 
 原型与设计书留在本地 `ChronoAtlas/`（已在 `.gitignore` 中排除），只作参照，不再演进。
@@ -99,6 +99,9 @@ python -m http.server 8899
 
 打开 <http://localhost:8899/web/>
 
+维护者另有审核台：<http://localhost:8899/web/admin.html>——收投稿、逐条通过或驳回、
+导出成可直接合并的数据。它不需要部署，也不联机，队列存在浏览器里。
+
 （必须用本地服务器：浏览器不允许 `file://` 页面读取本地 JSON。旧版原型 `ChronoAtlas/index.html` 仍可直接双击打开，但不再演进。）
 
 ## 参与
@@ -108,4 +111,5 @@ python -m http.server 8899
 - 改一条已有事件：提 PR，直接改 `data/` 下的 JSON
 - 只想说哪里错了：提 Issue，不需要懂 Git
 
-贡献者名单见 `CONTRIBUTORS.md`。站内草稿不是贡献记录，只有合并进 `data/` 的条目才计分、才署名。
+贡献者名单见 `CONTRIBUTORS.md`。站内草稿只是草稿：「我的」里那个分数标着「待入账」，
+只有合并进 `data/` 的条目才算入册、才对外署名。

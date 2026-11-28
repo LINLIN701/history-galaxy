@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>审核台 · 历史银河</title>
+  <link rel="stylesheet" href="./css/admin.css?v=23" />
+</head>
+<body>
+  <header class="bar">
+    <span class="brand">历史银河 · 审核台</span>
+    <div class="bar-stats">
+      <span class="stat s-pending">待审<b id="s-pending">0</b></span>
+      <span class="stat s-ok">通过<b id="s-ok">0</b></span>
+      <span class="stat s-no">驳回<b id="s-no">0</b></span>
+    </div>
+    <div class="bar-acts">
+      <button id="btn-pull" title="把这台设备上的站内草稿取进来">取本机草稿</button>
+      <button id="btn-import">粘贴导入</button>
+      <button id="btn-export" class="primary">导出通过的条目</button>
+    </div>
+  </header>
+
+  <main>
+    <aside id="list"></aside>
+    <section id="detail"></section>
+  </main>
+
+  <div id="import-box" hidden>
+    <div class="import-card">
+      <h3>粘贴导入</h3>
+      <p>把投稿人发来的「复制数据」整段粘进来（以 <span class="mono">[</span> 或 <span class="mono">{</span> 开头的 JSON），
+         或者粘「复制成提交文本」那段 markdown 也行——后者带不走图片。</p>
+      <textarea id="import-text" placeholder='[{"title":"…","year":755,"region":"ea","note":"…","url":"…","name":"…","obs":"obs-…","at":"2026-11-28"}]' spellcheck="false"></textarea>
+      <div class="import-foot">
+        <span id="import-msg" class="msg"></span>
+        <button id="import-cancel">取消</button>
+        <button id="import-ok" class="primary">导入</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="lightbox" hidden><img id="lightbox-img" alt="" /></div>
+
+  <script type="module" src="./js/admin.js?v=23"></script>
+</body>
+</html>

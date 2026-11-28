@@ -412,6 +412,31 @@
         }
       }
     },
+    "images": {
+      "type": "array",
+      "description": "条目配图。文件放在 data/media/ 下，src 用相对 data/ 的路径（如 media/E000131-1.jpg）。没有配图的条目直接省略这个字段，不要写空数组。",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["src"],
+        "properties": {
+          "src": {
+            "type": "string",
+            "minLength": 1,
+            "description": "相对 data/ 的路径。不接受 http(s) 外链——外链会烂，图必须在仓库里"
+          },
+          "caption": { "$ref": "#/$defs/i18n" },
+          "credit": {
+            "type": "string",
+            "description": "这张图谁拍的、谁提供的。空着等于来源不明，审核时会被退回"
+          },
+          "license": {
+            "type": "string",
+            "description": "图本身的许可。与文字同许可是 CC BY-SA 4.0，第三方图必须写清原许可"
+          }
+        }
+      }
+    },
     "credits": {
       "type": "array",
       "description": "这条是谁做了什么。只写 by（data/people.json 里的 id），显示名查那张表。积分不在数据里存快照：前端按 docs/03 §4 的定价表实算，改动价只改一处。",

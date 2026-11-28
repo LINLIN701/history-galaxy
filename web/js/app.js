@@ -5,14 +5,14 @@
 import {
   yearToU, uToYear, spanInDays, solveSpan, snapSpan, U_MIN, NOW,
   fmtYear, fmtWhen, fmtPrecise, evRange, plotYear,
-} from './time.js?v=22';
-import { loadAll, findEvent, CATEGORIES, REGIONS, regionMeta, catLabel } from './data.js?v=22';
-import { CanvasView } from './canvas.js?v=22';
-import { loadPeople, personRecord, leaderboard, PRICING, ROLE_LABEL } from './people.js?v=22';
-import { store } from './store.js?v=22';
-import { auth } from './auth.js?v=22';
-import { drafts, prepareImages, toIssueText, MAX_IMAGES } from './drafts.js?v=22';
-import { observer, normalizeCode, formatCode } from './observer.js?v=22';
+} from './time.js?v=23';
+import { loadAll, findEvent, CATEGORIES, REGIONS, regionMeta, catLabel } from './data.js?v=23';
+import { CanvasView } from './canvas.js?v=23';
+import { loadPeople, personRecord, leaderboard, PRICING, ROLE_LABEL } from './people.js?v=23';
+import { store } from './store.js?v=23';
+import { auth } from './auth.js?v=23';
+import { drafts, prepareImages, toIssueText, MAX_IMAGES } from './drafts.js?v=23';
+import { observer, normalizeCode, formatCode } from './observer.js?v=23';
 
 const $ = (id) => document.getElementById(id);
 
@@ -94,6 +94,7 @@ const el = {
   cThumbs: $('c-thumbs'),
   cSave: $('c-save'),
   cExport: $('c-export'),
+  cData: $('c-data'),
   cStatus: $('c-status'),
 };
 
@@ -916,6 +917,7 @@ function bindInput() {
   });
   el.cSave.onclick = saveCompose;
   el.cExport.onclick = exportCompose;
+  el.cData.onclick = copyData;
 
   /* 时间尺度：点哪个就缩到那个跨度，中心不动 */
   el.units.addEventListener('click', (e) => {
@@ -1716,6 +1718,42 @@ async function exportCompose() {
   const ok = await copyText(toIssueText(d, d.name || drafts.name, observer.id));
   setStatus(ok
     ? '已复制 · 贴到仓库的 issue 或 PR 里就能进公共库（图片要单独附）'
+    : '复制没成功，检查一下浏览器的剪贴板权限', ok ? 'ok' : 'warn');
+}
+
+/**
+ * 复制成一段 JSON，发给维护者。
+ *
+ * 和「复制成提交文本」的分工：那段是给人读的、要贴进 issue；这段是给机器读的，
+ * 图片连 dataURL 一起带走，观测者 id 也在里面——维护者粘进审核台，
+ * 就能连图带署名一起处理，不用来回问「图在哪」「这是谁」。
+ */
+async function copyData() {
+  const d = readCompose();
+  if (!d.title) {
+    setStatus('先写个标题', 'warn');
+    return;
+  }
+  observer.adopt(d.name || drafts.name);
+  const t = new Date();
+  const at = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+  const payload = [{
+    title: d.title,
+    year: d.year,
+    region: d.region,
+    note: d.note,
+    url: d.url,
+    name: d.name || observer.name,
+    obs: observer.id,
+    kind: d.kind,
+    at,
+    images: d.images,
+  }];
+  const ok = await copyText(JSON.stringify(payload, null, 1));
+  setStatus(ok
+    ? (observer.id
+      ? '已复制 · 发给维护者，图片和署名都在里面'
+      : '已复制 · 但没填昵称，这条记不到任何人的分')
     : '复制没成功，检查一下浏览器的剪贴板权限', ok ? 'ok' : 'warn');
 }
 
