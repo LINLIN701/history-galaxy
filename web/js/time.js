@@ -98,12 +98,20 @@ export function fmtYear(y) {
  * 读数用的纪年（顶栏「视野」与扫描线右端）。
  *
  * 窄视野里只给年份会把 12 月四舍五入成下一年——放大到「一天」时，
- * 1773 年 12 月 16 日会读成「1774」。所以视野窄于两年时补上月。
+ * 1773 年 12 月 16 日会读成「1774」。所以：
+ *   - 两年以内补月份；
+ *   - 三天以内再补日子，否则「日」档读出来是「1155·11 月 — 1155·11 月」，
+ *     看着像坏了，其实是同一个月。
+ * 日是按 30.4 天/月估的：这里读的是对数轴上的位置，不是日历精度。
  */
 export function fmtWhen(y, days) {
   if (days >= 730) return fmtYear(y);
   const yi = Math.floor(y + 1e-9);
   const m = Math.min(12, Math.floor((y - yi) * 12) + 1);
+  if (days < 3) {
+    const d = Math.min(30, Math.floor(((y - yi) * 12 - (m - 1)) * 30.4) + 1);
+    return `${fmtYear(yi)}·${m}·${d}`;
+  }
   return `${fmtYear(yi)}·${m} 月`;
 }
 

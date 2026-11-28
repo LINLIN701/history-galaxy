@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>历史银河 · History Galaxy</title>
 <meta name="description" content="把人类全部可考的历史，放进一张可以缩放到「一天」的星空里。全部开源，永久免费。" />
-<link rel="stylesheet" href="./css/app.css?v=15" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23090c14'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%23c6a15b'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23c6a15b' stroke-opacity='.45'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./css/app.css?v=21" />
 </head>
 <body>
 
@@ -22,53 +23,66 @@
 </div>
 
 <header class="topbar">
-  <div class="brand">
-    <svg class="brand-dial" viewBox="0 0 40 40" aria-hidden="true">
-      <circle cx="20" cy="20" r="18.2" fill="none" stroke="currentColor" stroke-width="0.7" opacity="0.5"/>
-      <circle cx="20" cy="20" r="13.4" fill="none" stroke="currentColor" stroke-width="0.5" opacity="0.26"/>
-      <path d="M20 1.8v4.4M20 33.8v4.4M1.8 20h4.4M33.8 20h4.4" stroke="currentColor" stroke-width="0.9" opacity="0.8"/>
-      <circle cx="20" cy="20" r="6.4" fill="none" stroke="currentColor" stroke-width="0.6" opacity="0.35"/>
-      <circle cx="20" cy="20" r="2.4" fill="currentColor"/>
-      <path d="M20 20 L28.6 11.4" stroke="currentColor" stroke-width="0.7" opacity="0.5"/>
-    </svg>
-    <span class="brand-text">
-      <span class="brand-name">历史银河</span>
-      <span class="brand-sub">HISTORY&nbsp;GALAXY</span>
-    </span>
+  <div class="topbar-main">
+    <div class="brand">
+      <svg class="brand-dial" viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="18.2" fill="none" stroke="currentColor" stroke-width="0.7" opacity="0.5"/>
+        <circle cx="20" cy="20" r="13.4" fill="none" stroke="currentColor" stroke-width="0.5" opacity="0.26"/>
+        <path d="M20 1.8v4.4M20 33.8v4.4M1.8 20h4.4M33.8 20h4.4" stroke="currentColor" stroke-width="0.9" opacity="0.8"/>
+        <circle cx="20" cy="20" r="6.4" fill="none" stroke="currentColor" stroke-width="0.6" opacity="0.35"/>
+        <circle cx="20" cy="20" r="2.4" fill="currentColor"/>
+        <path d="M20 20 L28.6 11.4" stroke="currentColor" stroke-width="0.7" opacity="0.5"/>
+      </svg>
+      <span class="brand-text">
+        <span class="brand-name">历史银河</span>
+        <span class="brand-sub">HISTORY&nbsp;GALAXY</span>
+      </span>
+    </div>
+
+    <div class="topbar-rule" aria-hidden="true"></div>
+
+    <div class="search-wrap">
+      <span class="search-icon" aria-hidden="true"></span>
+      <input id="search" type="search" placeholder="检索事件 · 人物 · 纪年" autocomplete="off" spellcheck="false" />
+      <div id="search-results" class="results" hidden></div>
+    </div>
+
+    <div class="meta">
+      <span class="meta-item" title="此刻画成星点的条目数 / 载入总数（当前为演示数据，尚未逐条核实）"><i>在册</i><b id="stat-count" class="mono">—</b></span>
+    </div>
+
+    <nav class="nav" aria-label="个人与贡献">
+      <button id="nav-me" class="nav-btn" title="我的：本机提交与收藏（M）">
+        <span class="nav-ico">◎</span><span class="nav-label">我的</span>
+      </button>
+      <button id="nav-crew" class="nav-btn" title="贡献者名录">
+        <span class="nav-ico">✦</span><span class="nav-label">贡献者</span>
+      </button>
+      <button id="nav-account" class="nav-btn" title="登记 / 账号">
+        <img id="account-ava" class="nav-ava" alt="" hidden />
+        <span id="account-ico" class="nav-ico">◉</span>
+        <span id="account-label" class="nav-label">登记</span>
+      </button>
+    </nav>
   </div>
 
-  <div class="topbar-rule" aria-hidden="true"></div>
-
-  <div class="search-wrap">
-    <span class="search-icon" aria-hidden="true"></span>
-    <input id="search" type="search" placeholder="检索事件 · 人物 · 纪年" autocomplete="off" spellcheck="false" />
-    <div id="search-results" class="results" hidden></div>
+  <!-- 时间尺度：点一下，画面就缩到那个跨度。顶栏第二行，永远看得见 -->
+  <div class="unitbar" id="unitbar" role="group" aria-label="时间尺度">
+    <span class="unitbar-k">尺度</span>
+    <div class="units" id="units">
+      <button class="unit" data-days="all">全史</button>
+      <button class="unit" data-days="365250">千年</button>
+      <button class="unit" data-days="36525">百年</button>
+      <button class="unit" data-days="3650">十年</button>
+      <button class="unit" data-days="365">年</button>
+      <button class="unit" data-days="30">月</button>
+      <button class="unit" data-days="1">日</button>
+    </div>
+    <span class="unitbar-read mono" id="stat-span">—</span>
   </div>
-
-  <div class="meta">
-    <span class="meta-item" title="此刻画成星点的条目数 / 载入总数（当前为演示数据，尚未逐条核实）"><i>在册</i><b id="stat-count" class="mono">—</b></span>
-    <span class="meta-item"><i>视野</i><b id="stat-span" class="mono">—</b></span>
-  </div>
-
-  <nav class="nav" aria-label="参与、个人与贡献">
-    <button id="nav-join" class="nav-btn nav-cta" title="参与：补一条出处、纠一个错、加一颗星">
-      <span class="nav-ico">✎</span><span class="nav-label">参与</span>
-    </button>
-    <button id="nav-me" class="nav-btn" title="我的观测台（M）">
-      <span class="nav-ico">◎</span><span class="nav-label">观测台</span>
-    </button>
-    <button id="nav-crew" class="nav-btn" title="贡献者名录">
-      <span class="nav-ico">✦</span><span class="nav-label">贡献者</span>
-    </button>
-    <button id="nav-account" class="nav-btn" title="登记 / 账号">
-      <img id="account-ava" class="nav-ava" alt="" hidden />
-      <span id="account-ico" class="nav-ico">◉</span>
-      <span id="account-label" class="nav-label">登记</span>
-    </button>
-  </nav>
 </header>
 
-<!-- 侧面板：贡献者主页 / 观测台 / 名录，共用一块，内容由 JS 填 -->
+<!-- 侧面板：贡献者主页 / 我的 / 名录，共用一块，内容由 JS 填 -->
 <aside id="panel" class="panel" aria-hidden="true">
   <button id="panel-close" class="panel-close" title="关闭（Esc）">✕</button>
   <div id="panel-body" class="panel-body"></div>
@@ -89,13 +103,16 @@
       <!-- 一条 published 都没有时由 JS 显示：这批是演示稿，不是已核实的数据 -->
       <div class="side-note" id="demo-note" hidden></div>
       <div class="side-scroll" id="side-list"></div>
-      <button class="side-collapse" id="side-toggle" title="收起星表（[）">
-        <span>◀</span> 收起
-      </button>
     </div>
+    <!-- 收起的把手做成通高一条：小三角找不到，一整条边没人会错过 -->
+    <button class="side-grip" id="side-toggle" title="收起星表（[）" aria-label="收起星表">
+      <span>收起</span>
+    </button>
   </aside>
 
-  <button class="side-open" id="side-open" title="展开星表（[）" hidden>▶</button>
+  <button class="side-open" id="side-open" title="展开星表（[）" aria-label="展开星表" hidden>
+    <span>星表</span>
+  </button>
 
   <main id="stage">
     <canvas id="sky"></canvas>
@@ -154,36 +171,108 @@
   </main>
 </div>
 
-  <!-- 观测者登记：全屏一层，不是面板。登录是一个中断性动作，不该和星表抢位置 -->
-  <div id="gate" class="gate" hidden>
-    <div class="gate-card" role="dialog" aria-modal="true" aria-labelledby="gate-title">
-      <button id="gate-close" class="gate-close" title="关闭（Esc）">✕</button>
-      <div class="gate-kicker">OBSERVER&nbsp;REGISTRY · 观测者登记</div>
-      <h2 id="gate-title" class="gate-title">给自己留一个位置</h2>
-      <p class="gate-lead">登记之后，你收进观测台的星会跟着你走——换设备、换浏览器都还在。将来你贡献的条目，署名也能对上这个人。</p>
+<!-- 参与：一个悬浮按钮，一个悬浮窗。不用登录，不用跳站外 -->
+<button id="fab" class="fab" title="参与：加一条、补出处、纠错（C）">
+  <span class="fab-ico" aria-hidden="true">✎</span><span class="fab-txt">参与</span>
+</button>
 
-      <dl class="gate-facts">
-        <div>
-          <dt>拿什么登记</dt>
-          <dd>GitHub 账号。提交条目本来就走 GitHub，那里已经有你的身份，不必再记一套密码。</dd>
-        </div>
-        <div>
-          <dt>站点存什么</dt>
-          <dd>GitHub 的账号编号、登录名、显示名、头像地址、登记时间。不存邮箱，不存 IP，不存设备信息。</dd>
-        </div>
-        <div>
-          <dt>站点不要什么</dt>
-          <dd>不要写权限。会话只能读写你自己的收藏；条目数据仍然只能改 <code>events.json</code>，那必须走 PR。</dd>
-        </div>
-      </dl>
+<div id="compose" class="compose" data-kind="add" hidden>
+  <div class="compose-card" role="dialog" aria-modal="true" aria-labelledby="compose-title">
+    <button id="compose-close" class="compose-close" title="关闭（Esc）">✕</button>
 
-      <button id="gate-login" class="gate-btn">以 GitHub 身份登记 →</button>
-      <p class="gate-alt">还没有 GitHub 账号？<a href="https://github.com/signup" target="_blank" rel="noopener">去注册一个</a>，两分钟。</p>
-      <button id="gate-skip" class="gate-skip">不登记，继续以访客身份浏览</button>
+    <div class="compose-head">
+      <h3 id="compose-title">加一颗星</h3>
+      <div class="compose-tabs" id="compose-tabs">
+        <button type="button" class="ctab on" data-kind="add">加一条</button>
+        <button type="button" class="ctab" data-kind="fix">补出处</button>
+        <button type="button" class="ctab" data-kind="fix2">纠错</button>
+      </div>
     </div>
-  </div>
 
-<script type="module" src="./js/app.js?v=15"></script>
+    <div class="compose-body">
+      <label class="cf only-add">
+        <span>标题</span>
+        <input id="c-title" type="text" placeholder="安史之乱" maxlength="60" />
+      </label>
+
+      <div class="cf-row only-add">
+        <label class="cf">
+          <span>年份</span>
+          <input id="c-year" type="number" placeholder="755" inputmode="numeric" />
+        </label>
+        <label class="cf">
+          <span>区域</span>
+          <select id="c-region"></select>
+        </label>
+      </div>
+
+      <label class="cf only-fix">
+        <span>哪一条</span>
+        <input id="c-target" type="text" placeholder="条目名，或直接填编号" maxlength="60" />
+      </label>
+
+      <label class="cf">
+        <span>一句话</span>
+        <textarea id="c-note" rows="3" maxlength="240" placeholder="发生了什么，为什么值得记一笔"></textarea>
+      </label>
+
+      <label class="cf">
+        <span>出处链接</span>
+        <input id="c-url" type="url" placeholder="https://（可选，但补上才算数）" />
+      </label>
+
+      <div class="cf">
+        <span>图片</span>
+        <div class="c-imgs">
+          <button id="c-img-add" class="c-img-add" type="button">＋ 加图</button>
+          <div id="c-thumbs" class="c-thumbs"></div>
+        </div>
+        <input id="c-img" type="file" accept="image/*" multiple hidden />
+      </div>
+
+      <label class="cf">
+        <span>署名</span>
+        <input id="c-name" type="text" placeholder="你的昵称（只存本机）" maxlength="24" />
+      </label>
+    </div>
+
+    <div class="compose-foot">
+      <button id="c-save" class="c-primary" type="button">保存</button>
+      <button id="c-export" class="c-ghost" type="button">复制成提交文本</button>
+    </div>
+    <p id="c-status" class="c-status" hidden></p>
+  </div>
+</div>
+
+<!-- 观测者登记：可选。不登记也能参与，提交存在本机 -->
+<div id="gate" class="gate" hidden>
+  <div class="gate-card" role="dialog" aria-modal="true" aria-labelledby="gate-title">
+    <button id="gate-close" class="gate-close" title="关闭（Esc）">✕</button>
+    <div class="gate-kicker">OBSERVER&nbsp;REGISTRY · 观测者登记</div>
+    <h2 id="gate-title" class="gate-title">让收藏跟着你走</h2>
+    <p class="gate-lead">这一步是可选的。不登记也能加条目、也能收藏——只是那些记录留在这台设备上。</p>
+
+    <dl class="gate-facts">
+      <div>
+        <dt>拿什么登记</dt>
+        <dd>GitHub 账号。只为了认人和同步收藏，不读你的仓库。</dd>
+      </div>
+      <div>
+        <dt>存什么</dt>
+        <dd>账号编号、登录名、显示名、头像地址、登记时间。不存邮箱，不存 IP。</dd>
+      </div>
+      <div>
+        <dt>不要什么</dt>
+        <dd>不要写权限。会话只能读写你自己的收藏。</dd>
+      </div>
+    </dl>
+
+    <button id="gate-login" class="gate-btn">用 GitHub 登记 →</button>
+    <button id="gate-skip" class="gate-skip">不登记，就用这台电脑</button>
+  </div>
+</div>
+
+<script type="module" src="./js/app.js?v=21"></script>
 <script>
   // 兜底：模块脚本本身没加载成功时（CDN 抖动、缓存里混了两代资源），
   // 页面会一直停在「正在展开星图」，看起来就是「打不开」。

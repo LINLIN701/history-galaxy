@@ -3,21 +3,36 @@
  */
 
 import {
-  yearToU, uToYear, spanInDays, solveSpan, snapSpan, U_MIN,
+  yearToU, uToYear, spanInDays, solveSpan, snapSpan, U_MIN, NOW,
   fmtYear, fmtWhen, fmtPrecise, evRange, plotYear,
-} from './time.js?v=15';
-import { loadAll, findEvent, CATEGORIES, REGIONS, regionMeta, catLabel } from './data.js?v=15';
-import { CanvasView } from './canvas.js?v=15';
-import { loadPeople, personRecord, leaderboard, PRICING, ROLE_LABEL } from './people.js?v=15';
-import { store } from './store.js?v=15';
-import { auth } from './auth.js?v=15';
+} from './time.js?v=21';
+import { loadAll, findEvent, CATEGORIES, REGIONS, regionMeta, catLabel } from './data.js?v=21';
+import { CanvasView } from './canvas.js?v=21';
+import { loadPeople, personRecord, leaderboard, PRICING, ROLE_LABEL } from './people.js?v=21';
+import { store } from './store.js?v=21';
+import { auth } from './auth.js?v=21';
+import { drafts, prepareImages, toIssueText, MAX_IMAGES } from './drafts.js?v=21';
 
 const $ = (id) => document.getElementById(id);
 
-/* 贡献入口的落点。条目不是表单写库，全部走 Git，所以入口是 issue 选择页：
-   两个模板（新条目 / 纠错）都在里面，链接不会因为改名而失效。 */
+/* 贡献入口的落点。站内写、存本机；要进公共库才走 Git。
+   入口是 issue 选择页而不是单模板 URL：模板改名不会让链接失效。 */
 const REPO = 'https://github.com/LINLIN701/history-galaxy';
 const NEW_ISSUE = `${REPO}/issues/new/choose`;
+
+/**
+ * 时间尺度档位。点击后把视图动画到该跨度，中心不动。
+ * 「全史」不是某个天数，而是 us=1（整条轴），所以单独标出来。
+ */
+const UNITS = [
+  { key: 'all', label: '全史', days: null },
+  { key: 'kyr', label: '千年', days: 365250 },
+  { key: 'cent', label: '百年', days: 36525 },
+  { key: 'dec', label: '十年', days: 3650 },
+  { key: 'yr', label: '年', days: 365 },
+  { key: 'mo', label: '月', days: 30 },
+  { key: 'day', label: '日', days: 1 },
+];
 
 const el = {
   canvas: $('sky'),
@@ -53,7 +68,6 @@ const el = {
   panelClose: $('panel-close'),
   navMe: $('nav-me'),
   navCrew: $('nav-crew'),
-  navJoin: $('nav-join'),
   navAccount: $('nav-account'),
   accountAva: $('account-ava'),
   accountIco: $('account-ico'),
@@ -62,6 +76,24 @@ const el = {
   gateClose: $('gate-close'),
   gateLogin: $('gate-login'),
   gateSkip: $('gate-skip'),
+  units: $('units'),
+  fab: $('fab'),
+  compose: $('compose'),
+  composeClose: $('compose-close'),
+  composeTabs: $('compose-tabs'),
+  cTitle: $('c-title'),
+  cYear: $('c-year'),
+  cRegion: $('c-region'),
+  cTarget: $('c-target'),
+  cNote: $('c-note'),
+  cUrl: $('c-url'),
+  cName: $('c-name'),
+  cImg: $('c-img'),
+  cImgAdd: $('c-img-add'),
+  cThumbs: $('c-thumbs'),
+  cSave: $('c-save'),
+  cExport: $('c-export'),
+  cStatus: $('c-status'),
 };
 
 let people = { list: [], byId: new Map(), humans: [] };
@@ -233,7 +265,34 @@ function updateStats() {
   // 只数画成星点的：背景晕不算「在册」，否则顶栏说有 48 条、画布上只有 39 颗
   const n = events.filter((e) => visible(e) === 'point').length;
   el.statCount.textContent = `${n} / ${events.length} 条`;
-  el.statSpan.textContent = `${fmtWhen(from, viewDays)} — ${fmtWhen(to, viewDays)}`;
+  // 日级视野两端都落到「日」，正着读（早 → 晚）比顺着轴（晚 → 早）更像人话；
+  // 同一天就只写一次，别显示成「11·11 — 11·11」
+  const a = fmtWhen(from, viewDays);
+  const b = fmtWhen(to, viewDays);
+  el.statSpan.textContent = viewDays < 3 ? (a === b ? a : `${b} — ${a}`) : `${a} — ${b}`;
+
+  // 尺度条高亮：按「当前跨度最接近哪一档」判，不是按点击历史判——
+  // 用户用滚轮缩到 100 年时，高亮必须自己落到「百年」上。
+  const u = nearestUnit();
+  if (u !== lastUnit) {
+    lastUnit = u;
+    for (const b of el.units.children) b.classList.toggle('on', b.dataset.days === u);
+  }
+}
+
+let lastUnit = '';
+
+/** 跨度对数的最近邻。全史不是天数，单列一档 */
+function nearestUnit() {
+  if (view.us > 0.995) return 'all';
+  let best = null;
+  let bd = Infinity;
+  for (const u of UNITS) {
+    if (u.days == null) continue;
+    const d = Math.abs(Math.log(viewDays / u.days));
+    if (d < bd) { bd = d; best = u; }
+  }
+  return best ? String(best.days) : '';
 }
 
 /* ---------- 左侧星表 ---------- */
@@ -428,7 +487,7 @@ function openDrawer(ev) {
   bits.push(`<button class="d-back" data-back>← 返回星图</button>`);
   bits.push(`<div class="d-kicker">
       <span class="d-dot" style="background:${meta.color};box-shadow:0 0 8px ${meta.color}"></span>
-      ${meta.zh} · ${kindLabel(ev.kind)}
+      ${meta.zh} · ${kindLabel(ev.kind)}${ev._local ? ' · 本机草稿' : ''}
     </div>`);
   bits.push(`<h2 class="d-title">${esc(ev._title)}</h2>`);
   bits.push(`<div class="d-year">${esc(fmtPrecise(start))}${end ? ' – ' + esc(fmtPrecise(end)) : ''}</div>`);
@@ -439,6 +498,12 @@ function openDrawer(ev) {
   bits.push(`<div class="d-raw">${rawLine}${uncLine}</div>`);
 
   if (ev._summary) bits.push(`<p class="d-summary">${esc(ev._summary)}</p>`);
+
+  // 图片：本机提交带上来的照片。点一张铺满抽屉，再点还原
+  if (ev.images?.length) {
+    bits.push(`<div class="d-gallery">${ev.images.map((src, i) =>
+      `<button class="d-shot" data-shot="${i}"><img src="${src}" alt="条目配图 ${i + 1}" loading="lazy" /></button>`).join('')}</div>`);
+  }
 
   const flags = [];
   if (ev.historicity === 'disputed' || ev.status === 'disputed') flags.push('<span class="d-flag flag-disputed">学界有争议</span>');
@@ -465,7 +530,10 @@ function openDrawer(ev) {
       const url = c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(shortUrl(c.url))}</a>` : '无链接';
       bits.push(`<div class="d-claim">${esc(st)}<br><span style="color:var(--dim2);font-size:11px">${esc(c.source_type)} · ${esc(c.license || '许可未记')} · </span>${url}</div>`);
     }
-    bits.push(`<a class="p-act" href="${NEW_ISSUE}" target="_blank" rel="noopener">发现哪里不对？去纠错 →</a>`);
+    // 本机草稿的来源就是自己填的那个链接，「去纠错」没有意义
+    if (!ev._local) {
+      bits.push(`<a class="p-act" href="${NEW_ISSUE}" target="_blank" rel="noopener">发现哪里不对？去纠错 →</a>`);
+    }
   }
   bits.push('</div>');
 
@@ -474,7 +542,8 @@ function openDrawer(ev) {
   const creditHtml = credits.length
     ? credits.map((c) => {
         const p = people.byId.get(c.by);
-        const nm = p ? p.name : c.by;
+        // 本机署名没有注册表条目，名字就记在 note 里
+        const nm = p ? p.name : c.by === '__local' ? c.note || '本机署名' : c.by;
         const tag = ROLE_LABEL[c.role] || c.role;
         return p && !p.system
           ? `<button class="d-credit" data-person="${esc(c.by)}">${esc(nm)}<i>${esc(tag)}</i></button>`
@@ -495,12 +564,54 @@ function openDrawer(ev) {
       <span>${fav ? '★' : '☆'}</span>${fav ? '已收进观测台' : '收进我的观测台'}
     </button>`);
 
+  if (ev._local) {
+    bits.push(`<button class="d-del" data-del="${esc(ev.id)}">删掉这条（只删本机）</button>`);
+  }
+
   el.drawerBody.innerHTML = bits.join('');
   el.drawerBody.scrollTop = 0;
   el.drawer.classList.add('open');
   el.drawer.setAttribute('aria-hidden', 'false');
-  store.markRead(ev.id);
-  history.replaceState(null, '', `#/e/${ev.slug}`);
+  // 本机草稿不是数据里的一条：不进阅读记录，也不占 #/e/ 深链
+  if (!ev._local) {
+    store.markRead(ev.id);
+    history.replaceState(null, '', `#/e/${ev.slug}`);
+  }
+}
+
+/**
+ * 本机草稿 → 可绘制/可展示的伪条目。
+ * 复用抽屉与星图那一套，是因为「加的东西长什么样」应该在加完那一刻就看到，
+ * 而不是等它被合并进仓库才第一次见到。
+ */
+function draftToEvent(d) {
+  const region = d.region || 'ea';
+  const y = d.year != null ? d.year : NOW;
+  return {
+    id: d.id,
+    slug: d.id,
+    kind: 'point',
+    title: { zh: d.title },
+    summary: { zh: d.note },
+    time: { start: { astronomical_year: y, precision: 'YEAR', raw: d.year != null ? `${d.year} 年（自填）` : '年份未填' }, end: null },
+    places: [],
+    region,
+    civilizations: [],
+    categories: ['culture'],
+    rank: 3,
+    historicity: 'documented',
+    part_of: null,
+    related: [],
+    claims: d.url ? [{ statement: '本机记录的一条来源', url: d.url, source_type: 'user-link', license: '未记' }] : [],
+    status: 'draft',
+    provenance: { ai_assisted: false, created_at: d.at },
+    credits: d.name ? [{ by: '__local', role: 'author', at: d.at, note: d.name }] : [],
+    images: d.images || [],
+    _title: d.title,
+    _summary: d.note,
+    _topic: '我的提交',
+    _local: true,
+  };
 }
 
 /**
@@ -699,17 +810,22 @@ function bindInput() {
 
   // 键盘
   window.addEventListener('keydown', (e) => {
-    if (document.activeElement === el.search) return;
+    const ae = document.activeElement;
+    const typing = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT' || ae.isContentEditable);
+    // 在输入框里打字时只认 Esc，否则「安史之乱」里的 c 会顺手把悬浮窗打开
+    if (typing && e.key !== 'Escape') return;
     if (e.key === 'ArrowDown') { panByPx(-60); e.preventDefault(); }
     if (e.key === 'ArrowUp') { panByPx(60); e.preventDefault(); }
     if (e.key === '+' || e.key === '=') zoomAt(cv.plot.y + cv.plot.h / 2, 0.8);
     if (e.key === '-') zoomAt(cv.plot.y + cv.plot.h / 2, 1.25);
     if (e.key === 'Escape') {
-      if (!el.gate.hidden) closeGate();
+      if (!el.compose.hidden) closeCompose();
+      else if (!el.gate.hidden) closeGate();
       else if (panelMode) closePanel();
       else if (el.drawer.classList.contains('open')) closeDrawer();
       else if (!el.daily.hidden) closeDaily();
     }
+    if ((e.key === 'c' || e.key === 'C') && !e.metaKey && !e.ctrlKey && el.compose.hidden) openCompose();
     if (e.key === 'm' || e.key === 'M') {
       panelMode === 'me' ? closePanel() : openPanel('me');
     }
@@ -737,14 +853,68 @@ function bindInput() {
 
   /* 面板：入口、关闭、内部点击 */
   el.navMe.onclick = () => (panelMode === 'me' ? closePanel() : openPanel('me'));
-  el.navJoin.onclick = () => (panelMode === 'join' ? closePanel() : openPanel('join'));
   el.navCrew.onclick = () =>
     panelMode === 'crew' || panelMode === 'person' ? closePanel() : openPanel('crew');
   el.panelClose.onclick = () => closePanel();
 
+  // 昵称是就地编辑的一个 input：边打边存，不弹窗、不点保存
+  el.panelBody.addEventListener('input', (e) => {
+    if (e.target.id === 'me-name') drafts.setName(e.target.value);
+  });
+
+  /* 参与：悬浮按钮 → 悬浮窗。这是全站唯一的「动手」入口，所以从顶栏挪到了拇指边 */
+  el.fab.onclick = () => openCompose();
+  el.composeClose.onclick = closeCompose;
+  el.compose.addEventListener('click', (e) => { if (e.target === el.compose) closeCompose(); });
+  el.composeTabs.addEventListener('click', (e) => {
+    const b = e.target.closest('.ctab');
+    if (b) setKind(b.dataset.kind);
+  });
+  el.cImgAdd.onclick = () => el.cImg.click();
+  el.cImg.onchange = async () => {
+    const room = MAX_IMAGES - composeImages.length;
+    const files = [...el.cImg.files].slice(0, Math.max(0, room));
+    el.cImg.value = '';
+    if (room <= 0) { setStatus(`一条最多 ${MAX_IMAGES} 张`, 'warn'); return; }
+    el.cImgAdd.disabled = true;
+    setStatus('正在压缩图片…');
+    const { images, skipped } = await prepareImages(files);
+    el.cImgAdd.disabled = false;
+    composeImages.push(...images);
+    renderThumbs();
+    setStatus(skipped ? `${skipped} 张没读进来` : '');
+  };
+  el.cThumbs.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-drop]');
+    if (!b) return;
+    composeImages.splice(Number(b.dataset.drop), 1);
+    renderThumbs();
+  });
+  el.cSave.onclick = saveCompose;
+  el.cExport.onclick = exportCompose;
+
+  /* 时间尺度：点哪个就缩到那个跨度，中心不动 */
+  el.units.addEventListener('click', (e) => {
+    const b = e.target.closest('.unit');
+    if (!b) return;
+    viewMemo = null;
+    if (b.dataset.days === 'all') { animateTo(0.5, 1, 700); return; }
+    const days = Number(b.dataset.days);
+    const u = view.uc;
+    animateTo(u, solveSpan(u, days), 620);
+  });
+
   el.panelBody.addEventListener('click', (e) => {
     const person = e.target.closest('[data-person]');
     if (person) { openPanel('person', person.dataset.person); return; }
+
+    // 我的提交：点开就是它加进星图后的样子，图片也在里面
+    const own = e.target.closest('[data-own]');
+    if (own) {
+      const d = drafts.get(own.dataset.own);
+      if (d) openDrawer(draftToEvent(d));
+      return;
+    }
 
     const row = e.target.closest('[data-ev]');
     if (row) {
@@ -756,7 +926,7 @@ function bindInput() {
     const act = e.target.closest('[data-act]');
     if (!act) return;
     if (act.dataset.act === 'crew') { openPanel('crew'); return; }
-    if (act.dataset.act === 'join') { openPanel('join'); return; }
+    if (act.dataset.act === 'join') { closePanel(); openCompose(); return; }
     if (act.dataset.act === 'gate') { openGate(); return; }
     if (act.dataset.act === 'signout') {
       act.disabled = true;
@@ -793,9 +963,24 @@ function bindInput() {
       closeDrawer();
       openPanel('person', person.dataset.person);
     }
+
+    const shot = e.target.closest('[data-shot]');
+    if (shot) { shot.classList.toggle('expanded'); return; }
+
+    // 删本机草稿：二次确认做在按钮上，不弹窗打断
+    const del = e.target.closest('[data-del]');
+    if (del) {
+      if (!del.dataset.armed) {
+        del.dataset.armed = '1';
+        del.textContent = '再点一次确认删掉';
+        return;
+      }
+      drafts.remove(del.dataset.del);
+      closeDrawer(false);
+      if (panelMode === 'me') renderMe();
+    }
   });
-  el.search.addEventListener('input', onSearchInput);
-  el.search.addEventListener('blur', () => setTimeout(closeResults, 160));
+  el.search.addEventListener('input', onSearchInput);  el.search.addEventListener('blur', () => setTimeout(closeResults, 160));
   el.dailyPrev.onclick = () => gotoDay(-1);
   el.dailyNext.onclick = () => gotoDay(1);
 
@@ -805,7 +990,24 @@ function bindInput() {
   });
   el.dailyClose.onclick = closeDaily;
 
-  window.addEventListener('resize', () => { cv.resize(); dirty = true; });
+  // 窗口从宽变窄（旋转、拖小窗口）时把星表收起来：宽屏时它是一栏，
+  // 窄屏时它是覆盖层，留着展开会盖掉半张星图。
+  let narrow = window.innerWidth <= 900;
+  window.addEventListener('resize', () => {
+    const now = window.innerWidth <= 900;
+    if (now !== narrow) {
+      narrow = now;
+      if (now && !el.side.classList.contains('collapsed')) {
+        el.side.classList.add('collapsed');
+        el.sideOpen.hidden = false;
+      } else if (!now && !panelMode) {
+        el.side.classList.remove('collapsed');
+        el.sideOpen.hidden = true;
+      }
+    }
+    cv.resize();
+    dirty = true;
+  });
 }
 
 /* ---------- 悬浮提示 ---------- */
@@ -834,16 +1036,23 @@ function hideTip() { if (tipEl) tipEl.style.opacity = 0; }
  * 「这些星和某个人是什么关系」。放在左边，星图留在视野里，
  * 因为「他的星在整幅星图上占多少」正是这页要说的话。
  */
+/**
+ * 面板打开前星表是不是展开的。
+ * 面板要盖住星表，但关掉面板以后星表得回来——否则读完一页，
+ * 左边只剩一条 22px 的把手，用户会以为列表被弄丢了。
+ */
+let sideWasOpen = false;
+
 function openPanel(mode, key = null, push = true) {
   panelMode = mode;
   el.panel.classList.add('open');
   el.panel.setAttribute('aria-hidden', 'false');
   el.navMe.classList.toggle('on', mode === 'me');
-  el.navJoin.classList.toggle('on', mode === 'join');
   el.navCrew.classList.toggle('on', mode === 'crew' || mode === 'person');
 
   // 星表让位。面板盖在星表上会两层抽屉打架
-  if (!el.side.classList.contains('collapsed')) {
+  sideWasOpen = !el.side.classList.contains('collapsed');
+  if (sideWasOpen) {
     el.side.classList.add('collapsed');
     el.sideOpen.hidden = false;
     setTimeout(() => { cv.resize(); dirty = true; }, 240);
@@ -862,10 +1071,18 @@ function closePanel(clearHash = true) {
   el.panel.classList.remove('open');
   el.panel.setAttribute('aria-hidden', 'true');
   el.navMe.classList.remove('on');
-  el.navJoin.classList.remove('on');
   el.navCrew.classList.remove('on');
   cv.setHighlight(null);
   dirty = true;
+
+  // 窄屏的星表是覆盖式抽屉，自动弹出来会挡住刚看的东西，所以只在宽屏恢复
+  if (sideWasOpen && window.innerWidth > 900) {
+    el.side.classList.remove('collapsed');
+    el.sideOpen.hidden = true;
+    setTimeout(() => { cv.resize(); dirty = true; }, 240);
+  }
+  sideWasOpen = false;
+
   if (clearHash) history.replaceState(null, '', location.pathname + location.search);
 }
 
@@ -981,7 +1198,6 @@ function renderPanel(key) {
   if (panelMode === 'person') renderPerson(key);
   else if (panelMode === 'me') renderMe();
   else if (panelMode === 'crew') renderCrew();
-  else if (panelMode === 'join') renderJoin();
 }
 
 /** 积分条：四个科目并排。分母用本人最高的一项，不是满分——看的是结构，不是进度 */
@@ -1107,6 +1323,7 @@ function renderMe() {
   const mine = me
     ? people.list.find((p) => p.github && p.github.toLowerCase() === String(me.login).toLowerCase())
     : null;
+  const own = drafts.items();
 
   cv.setHighlight(readIds.length ? readIds : null);
   dirty = true;
@@ -1116,22 +1333,47 @@ function renderMe() {
     ? events.find((e) => e.id === store.data.lastRead) || null
     : null;
 
+  const ownRows = own.map((d) => {
+    const m = regionMeta(d.region);
+    const meta = [
+      d.year != null ? `${d.year}` : '年份未填',
+      m.short,
+      d.images?.length ? `${d.images.length} 图` : '',
+      d.url ? '有出处' : '缺出处',
+    ].filter(Boolean).join(' · ');
+    return `<button class="p-own" data-own="${esc(d.id)}">
+        <span class="p-own-shot">${d.images?.[0]
+          ? `<img src="${d.images[0]}" alt="" loading="lazy" />`
+          : '<i aria-hidden="true">✦</i>'}</span>
+        <span class="p-own-body">
+          <span class="p-own-t">${esc(d.title)}</span>
+          <span class="p-own-m">${esc(meta)}</span>
+        </span>
+        <span class="p-own-tag">本机草稿</span>
+      </button>`;
+  }).join('');
+
   el.panelBody.innerHTML = `
-    <div class="p-kicker">我的观测台 · Observatory</div>
-    ${me
-      ? `<h3 class="p-name">${esc(me.name || me.login)}</h3>
-         <div class="p-sub">
-           <a href="https://github.com/${esc(me.login)}" target="_blank" rel="noopener">@${esc(me.login)}</a>
-           ${mine ? ` · <a href="#/u/${esc(mine.id)}">在册贡献者</a>` : ' · 尚未在册'}
-           ${me.joined ? `<br>${esc(String(me.joined).slice(0, 10))} 登记` : ''}
-         </div>`
-      : `<h3 class="p-name">尚未署名的人</h3>
-         <div class="p-sub">存在这台设备上，不上传、不需要登录</div>`}
+    <div class="p-kicker">我的 · Local</div>
+    <input id="me-name" class="me-name" value="${esc(drafts.name)}" placeholder="起个昵称"
+           maxlength="24" aria-label="我的昵称" />
+    <div class="p-sub">
+      ${me ? `<a href="https://github.com/${esc(me.login)}" target="_blank" rel="noopener">@${esc(me.login)}</a> · ` : ''}
+      提交与收藏都在本机，不上传${mine ? ` · <a href="#/u/${esc(mine.id)}">在册贡献者</a>` : ''}
+    </div>
 
     <div class="p-stats">
+      <div class="p-stat"><b>${own.length}</b><i>提交</i></div>
       <div class="p-stat"><b>${s.favorites}</b><i>收藏</i></div>
       <div class="p-stat"><b>${s.read}</b><i>读过</i></div>
-      <div class="p-stat"><b>${s.coverage}%</b><i>覆盖</i></div>
+    </div>
+
+    <div class="p-sec">
+      <h4>我的提交（${own.length}）</h4>
+      ${own.length
+        ? `<div class="p-owns">${ownRows}</div>`
+        : `<div class="p-empty">还没有。右下角「参与」，填几个空就能存一条，图可以一起放。</div>`}
+      <button class="p-act" data-act="join">＋ 再加一条</button>
     </div>
 
     ${last ? `<div class="p-sec">
@@ -1159,23 +1401,20 @@ function renderMe() {
     <div class="p-sec">
       <h4>${me ? '账号与同步' : '这台设备'}</h4>
       ${me
-        ? `<p>收藏已经跟着账号走——换设备、换浏览器，登记一下都还在。
+        ? `<p>收藏跟着账号走——换设备、换浏览器，登记一下都还在。
              这台设备第 <b class="mono">${s.visits}</b> 次打开${store.data.firstSeen ? `，第一次是 ${esc(store.data.firstSeen)}` : ''}。</p>
            <button class="p-act" data-act="signout">退出登录</button>`
         : `<p>第 <b class="mono">${s.visits}</b> 次打开${store.data.firstSeen ? `，第一次是 ${esc(store.data.firstSeen)}` : ''}。
-             记录只在这台设备上，换设备不会跟过去。</p>
+             ${auth.configured
+               ? '提交和收藏只在这台设备上。想换设备也在，才需要登记。'
+               : '不需要账号：提交和收藏都存在这台设备上，不上传，换设备不会跟过去。'}</p>
            ${auth.configured
-             ? '<button class="p-act" data-act="gate">登记，让收藏跟着走</button>'
-             : '<p class="p-empty">登录服务尚未启用，本机记录照常可用。</p>'}
-           <button class="p-act" data-act="clear">清空本机记录</button>`}
+             ? '<button class="p-act" data-act="gate">登记（可选，用 GitHub）</button>'
+             : ''}
+           <button class="p-act" data-act="clear">清空收藏与阅读记录</button>`}
     </div>
 
-    <div class="p-sec">
-      <h4>想留下点东西？</h4>
-      <p>观测台只是读。要让自己的名字出现在星上，得去补出处、纠错、或者加一条——
-      每一条被采纳的贡献都会永久署在对应的星上。</p>
-      <button class="p-act" data-act="join">怎么参与 →</button>
-    </div>`;
+    <p class="j-fine">数据 CC BY-SA 4.0 · 代码 AGPL-3.0 · 永久免费，不投广告，不卖数据。</p>`;
 }
 
 function renderCrew() {
@@ -1215,66 +1454,157 @@ function renderCrew() {
     </div>`;
 }
 
-/* ---------- 参与 ---------- */
+/* ---------- 参与：一个悬浮窗 ---------- */
 
 /**
- * 「参与」面板。
+ * 为什么是悬浮窗，不是一页面说明：
+ * 参与动作只有「填几个字段」这一件事。之前那版把三条路径写成一页长文，
+ * 想动手的人要先读完再找按钮——这是把作者的思路当成了用户的任务。
  *
- * 之前入口只存在于观测台的一句正文里（「去提交条目或补出处」），点不下去——
- * 一个靠共建的项目，最该显眼的动作却不在界面上，这是产品问题，不是文案问题。
- * 这里把三条能真动手的路径摆出来，每条都落到 issue 页面：
- * 数据在 Git 里，所以入口是 issue 和 PR，不是网页表单。
+ * 为什么不需要登录：国内读者多数没有 GitHub 账号，也未必打得开 github.com。
+ * 所以提交先落在这台设备上，随时能改能删；要进公共库时再导出一段文本。
+ * 代价是本机存储，界面上就如实写「本机草稿」，不冒充已收录。
  */
-function renderJoin() {
-  cv.setHighlight(null);
-  dirty = true;
+let composeKind = 'add';
+let composeTab = 'add';
+let composeImages = [];
 
-  const drafts = events.filter((e) => e.status !== 'published').length;
-  const dark = events.filter((e) => !(e.claims || []).length).length;
+function buildRegionOptions() {
+  el.cRegion.innerHTML = REGIONS.map((r) => `<option value="${r.id}">${r.zh}</option>`).join('');
+}
 
-  el.panelBody.innerHTML = `
-    <div class="p-kicker">参与 · Contribute</div>
-    <h3 class="p-name">点亮一颗暗星</h3>
-    <div class="p-sub">${events.length} 条里 ${dark} 条还没有出处——补上一条，那颗星才算真的亮</div>
+function setStatus(msg, kind = '') {
+  el.cStatus.hidden = !msg;
+  el.cStatus.textContent = msg || '';
+  el.cStatus.className = `c-status ${kind}`;
+}
 
-    <div class="j-card">
-      <span class="j-n">01</span>
-      <b>补一条出处</b>
-      <p>打开任意一颗星，看到「还没有出处」，就去找一个你自己点得开的来源：一手文献、考古报告、权威辞书都行，内容农场的转载不行。把链接贴进 issue，这类修改通常直接合并。</p>
-      <a class="p-act" href="${NEW_ISSUE}" target="_blank" rel="noopener">开一个「纠错 / 补充出处」 →</a>
-    </div>
+function renderThumbs() {
+  el.cThumbs.innerHTML = composeImages
+    .map((src, i) => `<span class="c-thumb"><img src="${src}" alt="" /><button type="button" data-drop="${i}" title="去掉这张">✕</button></span>`)
+    .join('');
+  el.cImgAdd.hidden = composeImages.length >= MAX_IMAGES;
+}
 
-    <div class="j-card">
-      <span class="j-n">02</span>
-      <b>加一颗星</b>
-      <p>一条 = 一个有明确时空边界的叙事单元（「安史之乱」，不是「唐朝的一些事」）。按模板填时间、区域、一句话说明和一个来源，不需要懂 Git。</p>
-      <a class="p-act" href="${NEW_ISSUE}" target="_blank" rel="noopener">开一个「提交一条历史事件」 →</a>
-    </div>
+function setKind(kind) {
+  // tab 有三个（加一条 / 补出处 / 纠错），表单只有两种布局：
+  // 后两个都是「针对已有条目」，共用一套字段，但高亮要落在你点的那个上。
+  composeTab = ['add', 'fix', 'fix2'].includes(kind) ? kind : 'add';
+  composeKind = composeTab === 'add' ? 'add' : 'fix';
+  for (const b of el.composeTabs.querySelectorAll('.ctab')) {
+    b.classList.toggle('on', b.dataset.kind === composeTab);
+  }
+  el.compose.dataset.kind = composeKind;
+  el.compose.querySelector('#compose-title').textContent = composeKind === 'add' ? '加一颗星' : '补出处 / 纠错';
+}
 
-    <div class="j-card">
-      <span class="j-n">03</span>
-      <b>认领一颗暗星</b>
-      <p>AI 起草的条目署的是来源标记，不是人——让某个人替没核过的内容背书是错的。你核对过、补上出处，这颗星才记在你名下，署名永久留在星上。</p>
-      <a class="p-act" href="${REPO}/blob/main/docs/03-%E8%B4%A1%E7%8C%AE%E4%B8%8E%E5%AE%A1%E6%A0%B8%E8%A7%84%E5%88%99.md" target="_blank" rel="noopener">积分与审核规则 →</a>
-    </div>
+function openCompose(kind = 'add') {
+  if (panelMode) closePanel(false);
+  // 抽屉与悬浮窗会互相遮挡，只留一个
+  if (el.drawer.classList.contains('open')) closeDrawer(false);
+  if (!el.cRegion.options.length) buildRegionOptions();
+  el.cName.value = drafts.name || '';
+  setKind(kind);
+  setStatus('');
+  renderThumbs();
+  el.compose.hidden = false;
+  el.compose.setAttribute('aria-hidden', 'false');
+  setTimeout(() => (composeKind === 'add' ? el.cTitle : el.cTarget).focus(), 30);
+}
 
-    <div class="p-sec">
-      <h4>为什么没有「提交」按钮</h4>
-      <p>条目不是表单直接写进数据库。数据全在 Git 仓库里，每条改动都要留痕、能回滚、能追到是谁改的——所以入口是 issue 和 PR。现在 ${drafts} 条还是 draft 状态，就是这个流程没走完的证据。</p>
-    </div>
+function closeCompose() {
+  el.compose.hidden = true;
+  el.compose.setAttribute('aria-hidden', 'true');
+  // #/join 只是打开它的深链，关掉就别留在地址栏里，否则刷新又弹出来
+  if (location.hash === '#/join') {
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+}
 
-    <div class="p-sec">
-      <h4>三条硬规矩</h4>
-      <p>有出处才算数；争议条目并列多源、不选边；不许编来源、编许可、编审核状态。</p>
-    </div>
+function resetCompose() {
+  el.cTitle.value = '';
+  el.cYear.value = '';
+  el.cTarget.value = '';
+  el.cNote.value = '';
+  el.cUrl.value = '';
+  composeImages = [];
+  renderThumbs();
+}
 
-    <div class="p-sec">
-      <h4>已经有人在册</h4>
-      <p>目前 ${people.humans.length} 人。名单短得诚实——计分要有人认领，AI 起草的一条都不算。</p>
-      <button class="p-act" data-act="crew">看看贡献者名录</button>
-    </div>
+/** 表单 → 提交对象。字段少，不做校验框架，只拦真正会导致空条目的一种情况 */
+function readCompose() {
+  const isAdd = composeKind === 'add';
+  const title = (isAdd ? el.cTitle.value : el.cTarget.value).trim();
+  const yearRaw = el.cYear.value.trim();
+  return {
+    kind: composeKind,
+    title,
+    year: yearRaw ? Number(yearRaw) : null,
+    region: el.cRegion.value || 'ea',
+    note: el.cNote.value.trim(),
+    url: el.cUrl.value.trim(),
+    name: el.cName.value.trim(),
+    images: composeImages,
+  };
+}
 
-    <p class="j-fine">数据 CC BY-SA 4.0 · 代码 AGPL-3.0 · 永久免费，不投广告，不卖数据。</p>`;
+function saveCompose() {
+  const d = readCompose();
+  if (!d.title) {
+    setStatus(composeKind === 'add' ? '先写个标题' : '填一下是哪一条', 'warn');
+    (composeKind === 'add' ? el.cTitle : el.cTarget).focus();
+    return;
+  }
+  if (d.year != null && !Number.isFinite(d.year)) {
+    setStatus('年份要是数字，比如 755 或 -221', 'warn');
+    el.cYear.focus();
+    return;
+  }
+  try {
+    drafts.add(d);
+  } catch (e) {
+    setStatus(e.code === 'quota'
+      ? '本机存不下了。去「我的」删几条旧的，或者少放一张图。'
+      : '没存住，稍后再试一次。', 'warn');
+    return;
+  }
+  const made = d.kind === 'add' ? '已存到这台设备' : '已存到这台设备';
+  setStatus(`${made} · 还没进公共库，在「我的」里能看到。`, 'ok');
+  resetCompose();
+  setTimeout(closeCompose, 1400);
+  if (panelMode === 'me') renderMe();
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.cssText = 'position:fixed;opacity:0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+}
+
+async function exportCompose() {
+  const d = readCompose();
+  if (!d.title) {
+    setStatus('先写个标题再导出', 'warn');
+    return;
+  }
+  const ok = await copyText(toIssueText(d, d.name || drafts.name));
+  setStatus(ok
+    ? '已复制 · 贴到仓库的 issue 或 PR 里就能进公共库（图片要单独附）'
+    : '复制没成功，检查一下浏览器的剪贴板权限', ok ? 'ok' : 'warn');
 }
 
 /* ---------- 路由 ---------- */
@@ -1284,7 +1614,7 @@ function route(hash, push) {
   if ((m = hash.match(/#\/u\/([\w-]+)/))) return openPanel('person', m[1], push);
   if (hash === '#/me') return openPanel('me', null, push);
   if (hash === '#/crew') return openPanel('crew', null, push);
-  if (hash === '#/join') return openPanel('join', null, push);
+  if (hash === '#/join') { closePanel(false); return openCompose(); }
   if (hash.startsWith('#/login')) return openGate(hash.split('error=')[1]);
   // 深链到某一颗星时不要清掉 hash，否则刷新会丢
   if (hash.startsWith('#/e/')) { closePanel(false); return; }
@@ -1329,7 +1659,7 @@ async function boot() {
     if (!published) {
       el.demoNote.hidden = false;
       el.demoNote.textContent =
-        `演示数据 · ${events.length} 条全部为 draft，出处待补，未经逐条核实。仅供验证数据结构与渲染。`;
+        `演示数据 · ${events.length} 条全为 draft\n出处待补，未经逐条核实`;
     }
     if (failed.length) console.warn('部分专题加载失败：', failed);
   } catch (err) {
