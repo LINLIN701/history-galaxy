@@ -38,17 +38,46 @@ export const regionMeta = (id) =>
   id === CROSS.id ? CROSS : REGIONS.find((r) => r.id === id) || CROSS;
 export const catLabel = (id) => (CATEGORIES.find((c) => c.id === id) || { zh: id }).zh;
 
+/**
+ * 读 JSON，带重试。
+ *
+ * GitHub Pages 的 CDN 在部署后几分钟内会出现「同一个文件，这台机器 200、那台机器 503」
+ * 的情况，表现为页面停在「正在展开星图」。这种抖动重试一次就过去了，所以这里试 3 次：
+ * 网络错误、5xx、429 都重试；4xx 重试没用，直接报错。
+ */
+async function getJSON(url, tries = 3) {
+  let last = new Error(`无法读取 ${url}`);
+  for (let i = 0; i < tries; i++) {
+    if (i) await new Promise((r) => setTimeout(r, 400 * i));
+    let res;
+    try {
+      res = await fetch(url, { cache: 'no-cache' });
+    } catch (e) {
+      last = e;                       // 断网、连接被重置、CORS
+      continue;
+    }
+    if (res.ok) {
+      try {
+        return await res.json();
+      } catch (e) {
+        last = e;                     // 返回了 HTML 错误页之类，重试
+        continue;
+      }
+    }
+    last = new Error(`HTTP ${res.status}`);
+    if (res.status < 500 && res.status !== 429) break;
+  }
+  throw last;
+}
+
 /** 读取全部专题；任一专题失败不影响其他 */
 export async function loadAll(base = '../data') {
-  const res = await fetch(`${base}/topics.json`, { cache: 'no-cache' });
-  if (!res.ok) throw new Error(`无法读取专题清单：${res.status}`);
-  const manifest = await res.json();
+  const manifest = await getJSON(`${base}/topics.json`);
+  if (!Array.isArray(manifest)) throw new Error('专题清单格式不对');
 
   const results = await Promise.allSettled(
     manifest.map(async (m) => {
-      const r = await fetch(`${base}/topics/${m.id}/events.json`, { cache: 'no-cache' });
-      if (!r.ok) throw new Error(`${m.id}: HTTP ${r.status}`);
-      const payload = await r.json();
+      const payload = await getJSON(`${base}/topics/${m.id}/events.json`);
       const events = (payload.events || []).map((ev) => ({
         ...ev,
         _topic: m.id,

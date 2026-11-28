@@ -5,12 +5,12 @@
 import {
   yearToU, uToYear, spanInDays, solveSpan, snapSpan, U_MIN,
   fmtYear, fmtWhen, fmtPrecise, evRange, plotYear,
-} from './time.js?v=14';
-import { loadAll, findEvent, CATEGORIES, REGIONS, regionMeta, catLabel } from './data.js?v=14';
-import { CanvasView } from './canvas.js?v=14';
-import { loadPeople, personRecord, leaderboard, PRICING, ROLE_LABEL } from './people.js?v=14';
-import { store } from './store.js?v=14';
-import { auth } from './auth.js?v=14';
+} from './time.js?v=15';
+import { loadAll, findEvent, CATEGORIES, REGIONS, regionMeta, catLabel } from './data.js?v=15';
+import { CanvasView } from './canvas.js?v=15';
+import { loadPeople, personRecord, leaderboard, PRICING, ROLE_LABEL } from './people.js?v=15';
+import { store } from './store.js?v=15';
+import { auth } from './auth.js?v=15';
 
 const $ = (id) => document.getElementById(id);
 
@@ -1335,10 +1335,17 @@ async function boot() {
   } catch (err) {
     el.loading.classList.add('hide');
     el.error.hidden = false;
-    el.error.innerHTML = `数据读取失败：${esc(err.message)}<br><br>
-      如果你是本机直接双击打开的文件，浏览器会阻止读取本地 JSON。请用本地服务器打开：<br>
+    // 线上失败多半是 CDN 抖动或缓存里混了两代资源，提示「重试」才有用；
+    // 只有 file:// 打开时才需要教人起本地服务器。
+    el.error.innerHTML = location.protocol === 'file:'
+      ? `数据读取失败：${esc(err.message)}<br><br>
+      你是直接双击打开的 HTML，浏览器会阻止读取本地 JSON。请用本地服务器打开：<br>
       <code>cd 历史银河 &amp;&amp; python -m http.server 8080</code><br>
-      然后访问 <code>http://localhost:8080/web/</code>`;
+      然后访问 <code>http://localhost:8080/web/</code>`
+      : `数据读取失败：${esc(err.message)}<br><br>
+      多半是网络或 CDN 的边缘节点还在同步。刷新一次通常就好了；<br>
+      如果反复失败，点这里绕开缓存重开：
+      <a href="${location.pathname}?t=${Date.now()}">重新加载</a>`;
     return;
   }
 

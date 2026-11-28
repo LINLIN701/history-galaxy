@@ -885,6 +885,20 @@ button {
   color: var(--dim2);
 }
 
+/* 兜底重试：只有模块脚本一个都没跑起来时才出现（index.html 里的看门狗） */
+.loading-retry {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: var(--brass-hi);
+  background: transparent;
+  border: 1px solid rgba(198, 161, 91, 0.35);
+  padding: 9px 18px;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s;
+}
+.loading-retry:hover { border-color: var(--brass); color: #f0dcae; }
+
 .error {
   position: absolute;
   left: 50%; top: 50%;

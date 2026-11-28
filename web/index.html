@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>历史银河 · History Galaxy</title>
 <meta name="description" content="把人类全部可考的历史，放进一张可以缩放到「一天」的星空里。全部开源，永久免费。" />
-<link rel="stylesheet" href="./css/app.css?v=14" />
+<link rel="stylesheet" href="./css/app.css?v=15" />
 </head>
 <body>
 
@@ -183,6 +183,29 @@
     </div>
   </div>
 
-<script type="module" src="./js/app.js?v=14"></script>
+<script type="module" src="./js/app.js?v=15"></script>
+<script>
+  // 兜底：模块脚本本身没加载成功时（CDN 抖动、缓存里混了两代资源），
+  // 页面会一直停在「正在展开星图」，看起来就是「打不开」。
+  // 9 秒后还没读到任何条目、也没有报错面板，就把遮罩换成可点的重试。
+  window.addEventListener('load', function () {
+    setTimeout(function () {
+      var cnt = document.getElementById('stat-count');
+      var err = document.getElementById('error');
+      if (!cnt || cnt.textContent.trim() !== '—') return;   // 已经读到数据
+      if (err && !err.hidden) return;                        // 已经有更清楚的报错
+      var box = document.querySelector('#loading .loading-inner');
+      if (!box) return;
+      var txt = box.querySelector('.loading-text');
+      if (txt) txt.remove();
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'loading-retry';
+      btn.textContent = '没能连上 · 点此重试';
+      btn.onclick = function () { location.href = location.pathname + '?t=' + Date.now(); };
+      box.appendChild(btn);
+    }, 9000);
+  });
+</script>
 </body>
 </html>
