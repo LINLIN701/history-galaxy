@@ -79,7 +79,8 @@ export const drafts = {
       title: String(input.title || '').trim().slice(0, 60),
       year: Number.isFinite(input.year) ? input.year : null,
       region: input.region || 'easia',
-      note: String(input.note || '').trim().slice(0, 240),
+      // 百科条目不是一句话：正文给到 6000 字，够写起因经过结果，也够并列两种说法
+      note: String(input.note || '').trim().slice(0, 6000),
       url: String(input.url || '').trim(),
       images: Array.isArray(input.images) ? input.images.slice(0, MAX_IMAGES) : [],
       at: today(),

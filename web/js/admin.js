@@ -17,7 +17,7 @@
 
 import {
   REGION, STATE_LABEL, normalize, parseAny, toEvent, blockOf, warnOf, today, slugFor,
-} from './review.js?v=23';
+} from './review.js?v=25';
 
 const KEY = 'hg.review.v1';
 const DRAFT_KEY = 'hg.drafts.v1';

@@ -5,14 +5,14 @@
 import {
   yearToU, uToYear, spanInDays, solveSpan, snapSpan, U_MIN, NOW,
   fmtYear, fmtWhen, fmtPrecise, evRange, plotYear,
-} from './time.js?v=23';
-import { loadAll, findEvent, CATEGORIES, REGIONS, regionMeta, catLabel } from './data.js?v=23';
-import { CanvasView } from './canvas.js?v=23';
-import { loadPeople, personRecord, leaderboard, PRICING, ROLE_LABEL } from './people.js?v=23';
-import { store } from './store.js?v=23';
-import { auth } from './auth.js?v=23';
-import { drafts, prepareImages, toIssueText, MAX_IMAGES } from './drafts.js?v=23';
-import { observer, normalizeCode, formatCode } from './observer.js?v=23';
+} from './time.js?v=25';
+import { loadAll, findEvent, CATEGORIES, REGIONS, regionMeta, catLabel } from './data.js?v=25';
+import { CanvasView } from './canvas.js?v=25';
+import { loadPeople, personRecord, leaderboard, PRICING, ROLE_LABEL } from './people.js?v=25';
+import { store } from './store.js?v=25';
+import { auth } from './auth.js?v=25';
+import { drafts, prepareImages, toIssueText, MAX_IMAGES } from './drafts.js?v=25';
+import { observer, normalizeCode, formatCode } from './observer.js?v=25';
 
 const $ = (id) => document.getElementById(id);
 
@@ -84,6 +84,7 @@ const el = {
   composeTabs: $('compose-tabs'),
   cTitle: $('c-title'),
   cYear: $('c-year'),
+  cEra: $('c-era'),
   cRegion: $('c-region'),
   cTarget: $('c-target'),
   cNote: $('c-note'),
@@ -93,10 +94,13 @@ const el = {
   cImgAdd: $('c-img-add'),
   cThumbs: $('c-thumbs'),
   cSave: $('c-save'),
-  cExport: $('c-export'),
+  cClose2: $('c-close2'),
   cData: $('c-data'),
   cStatus: $('c-status'),
 };
+
+/** 'ad' 公元后 / 'bc' 公元前。界面永远填正数，负号在提交时才拼上去 */
+let composeEra = 'ad';
 
 let people = { list: [], byId: new Map(), humans: [] };
 let panelMode = null;   // 'person' | 'me' | 'crew'
@@ -501,7 +505,11 @@ function openDrawer(ev) {
   const uncLine = unc > 0 ? `　·　断代误差 ±${Math.round(unc)} 年` : '';
   bits.push(`<div class="d-raw">${rawLine}${uncLine}</div>`);
 
-  if (ev._summary) bits.push(`<p class="d-summary">${esc(ev._summary)}</p>`);
+  // 正文按空行/换行分段。百科条目少则一两句、多则上千字，都不能压成一行
+  if (ev._summary) {
+    const paras = String(ev._summary).split(/\r?\n+/).map((s) => s.trim()).filter(Boolean);
+    bits.push(`<div class="d-summary">${paras.map((p) => `<p>${esc(p)}</p>`).join('')}</div>`);
+  }
 
   // 图片：本机提交带上来的照片。点一张铺满抽屉，再点还原
   if (ev.images?.length) {
@@ -916,8 +924,19 @@ function bindInput() {
     renderThumbs();
   });
   el.cSave.onclick = saveCompose;
-  el.cExport.onclick = exportCompose;
+  el.cClose2.onclick = closeCompose;
   el.cData.onclick = copyData;
+  // 纪元年是个二选一开关：点了就换，不让人自己敲负号
+  el.cEra.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-era]');
+    if (b) setEra(b.dataset.era);
+  });
+  el.cYear.addEventListener('input', () => {
+    // 只留数字：粘进来一个「公元前 1600」也能用
+    const clean = el.cYear.value.replace(/[^\d]/g, '').slice(0, 5);
+    if (clean !== el.cYear.value) el.cYear.value = clean;
+    el.cYear.classList.remove('bad');
+  });
 
   /* 时间尺度：点哪个就缩到那个跨度，中心不动 */
   el.units.addEventListener('click', (e) => {
@@ -1603,6 +1622,15 @@ function setKind(kind) {
   el.compose.querySelector('#compose-title').textContent = composeKind === 'add' ? '加一颗星' : '补出处 / 纠错';
 }
 
+function setEra(era) {
+  composeEra = era === 'bc' ? 'bc' : 'ad';
+  el.cEra.querySelectorAll('[data-era]').forEach((b) => {
+    b.classList.toggle('on', b.dataset.era === composeEra);
+  });
+  el.cYear.placeholder = composeEra === 'bc' ? '1600' : '755';
+  el.cYear.classList.remove('bad');
+}
+
 function openCompose(kind = 'add') {
   if (panelMode) closePanel(false);
   // 抽屉与悬浮窗会互相遮挡，只留一个
@@ -1629,6 +1657,7 @@ function closeCompose() {
 function resetCompose() {
   el.cTitle.value = '';
   el.cYear.value = '';
+  setEra('ad');
   el.cTarget.value = '';
   el.cNote.value = '';
   el.cUrl.value = '';
@@ -1636,15 +1665,24 @@ function resetCompose() {
   renderThumbs();
 }
 
-/** 表单 → 提交对象。字段少，不做校验框架，只拦真正会导致空条目的一种情况 */
+/**
+ * 表单 → 提交对象。字段少，不做校验框架，只拦真正会导致空条目的一种情况。
+ *
+ * 年份在界面上永远是正数 + 一个纪元开关，负号在这里才拼：
+ * 存进 data/ 的仍然是 -1600 这种 ISO 8601 能用整数，界面不用露负号。
+ */
 function readCompose() {
   const isAdd = composeKind === 'add';
   const title = (isAdd ? el.cTitle.value : el.cTarget.value).trim();
-  const yearRaw = el.cYear.value.trim();
+  const digits = el.cYear.value.trim();
+  const n = digits ? Number(digits) : null;
+  let year = null;
+  if (n != null && Number.isFinite(n)) year = composeEra === 'bc' ? -Math.abs(n) : Math.abs(n);
   return {
     kind: composeKind,
     title,
-    year: yearRaw ? Number(yearRaw) : null,
+    year,
+    era: composeEra,
     region: el.cRegion.value || 'ea',
     note: el.cNote.value.trim(),
     url: el.cUrl.value.trim(),
@@ -1660,8 +1698,10 @@ function saveCompose() {
     (composeKind === 'add' ? el.cTitle : el.cTarget).focus();
     return;
   }
-  if (d.year != null && !Number.isFinite(d.year)) {
-    setStatus('年份要是数字，比如 755 或 -221', 'warn');
+  // 年份可以留空（有些条目就是「约公元前 20 世纪」），但只要填了就得是能用的
+  if (composeKind === 'add' && el.cYear.value.trim() && d.year === 0) {
+    setStatus('没有公元 0 年。公元前 1 年之后直接就是公元 1 年。', 'warn');
+    el.cYear.classList.add('bad');
     el.cYear.focus();
     return;
   }
