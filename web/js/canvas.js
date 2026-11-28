@@ -10,13 +10,19 @@
  */
 
 import {
-  yearToU, uToYear, spanInDays, evRange, fmtYear, NOW,
+  yearToU, uToYear, spanInDays, evRange, plotYear, fmtYear, NOW,
 } from './time.js';
 import { REGIONS, regionMeta } from './data.js';
 
 const TOP_PAD = 54;      // 列标题占位
 const BOTTOM_PAD = 62;   // 底部胶囊栏占位
 const AXIS_W = 48;       // 左侧年份轴占位
+
+/** 单帧绘制上限（docs/02 §7）。超出的条目降级为背景晕，不画单点、不可命中。 */
+const MAX_DRAW = 2000;
+
+/** 断点跟着 CSS 的 @media (max-width: 768px) 走，两边必须同一条线 */
+const MOBILE_MAX = 768;
 
 const SERIF = '"Songti SC", "SimSun", "Source Han Serif SC", Georgia, serif';
 const MONO = '"JetBrains Mono", "IBM Plex Mono", Consolas, monospace';
@@ -33,6 +39,7 @@ export class CanvasView {
     this.hover = null;
     this.cands = [];
     this.highlight = null;   // Set<id>：只看某人的星时，其余压暗但不消失
+    this.colW = [];          // 每栏实际宽度，见 layoutColumns()
     this.bgStars = makeStars(900);
     this.scanCurrent = 0;
     this.scanTarget = 0;
@@ -51,7 +58,10 @@ export class CanvasView {
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     // 窄屏不做九栏并置——430px 除以 9 只剩 47px，任何字都放不下。
     // 改成一条中轴的单列时间轴，区域信息由颜色和顶部图例承载。
-    this.mobile = this.w < 760;
+    //
+    // 判据用视口宽度而不是画布宽度：顶部图例是 CSS 按视口控制在 768px 出现的，
+    // 若按画布宽度判断，1000px 视口带侧栏时画布只有 748px，会变成「单列但没有图例」。
+    this.mobile = window.innerWidth <= MOBILE_MAX;
     this.plot = {
       x: AXIS_W,
       y: this.mobile ? 40 : TOP_PAD,
@@ -62,11 +72,79 @@ export class CanvasView {
       this.scanCurrent = this.plot.y + this.plot.h / 2;
       this.scanTarget = this.scanCurrent;
     }
+    this.layoutColumns();
   }
 
-  setEvents(events) { this.events = events; }
+  setEvents(events) {
+    this.events = events;
+    this.layoutColumns();
+  }
   setFilter(fn) { this.filter = fn; }
   setView(uc, us) { this.uc = uc; this.us = us; }
+
+  /**
+   * 各栏宽度：按该区域的条目数加权。
+   *
+   * 横向不编码任何信息（纵向才是时间），所以宽度唯一的职责是「别挤」。
+   * 17 条的那一栏和 0 条的那一栏给同样宽度，结果就是一半的星挤成墨点、
+   * 另一半挂着一条黑带——星图看着不均匀，根子在这里，不在散布。
+   *
+   * 权重用 sqrt（条目数 + 0.5）：线性会让条目最多的区域吃掉半幅，
+   * log 又几乎看不出差别；空栏也留一点权重，免得它被压成一条缝。
+   *
+   * 有下限（空栏放得下「此栏待点亮」）和上限（任何一栏不超过 22%，
+   * 否则其余八栏窄到读不出列名）。被夹住的差额按权重补给还自由的栏——
+   * 这是唯一能保证「加起来仍等于总宽」的算法，直接 clamp 会漏出空白。
+   *
+   * 只依赖数据集，不依赖缩放：同一批数据宽度永远一样，空间记忆不被打乱。
+   */
+  layoutColumns() {
+    const n = REGIONS.length;
+    const w = this.plot.w;
+    const counts = new Array(n).fill(0);
+    for (const ev of this.events) {
+      if (ev._regionIndex >= 0 && ev._regionIndex < n) counts[ev._regionIndex]++;
+    }
+
+    const wt = counts.map((c) => Math.sqrt(c + 0.5));
+    this.colCount = counts;   // 标签越界判定要用：空栏可以让字流过去，有字的栏不行
+    const MIN = Math.max(40, Math.min(w * 0.052, (w / n) * 1.5));
+    const CAP = w * 0.22;
+
+    const out = new Array(n).fill(0);
+    const fixed = new Array(n).fill(false);
+
+    // 标准 water-filling：每轮按剩余宽度重算所有「还没定」的栏，
+    // 把越界的钉住，直到没有栏再越界。分两轮而不是一轮顺序夹取，
+    // 否则先遍历到的栏会挤占后面栏的宽度，结果依赖数组顺序。
+    for (let guard = 0; guard < n; guard++) {
+      let rest = w;
+      let freeW = 0;
+      for (let i = 0; i < n; i++) {
+        if (fixed[i]) rest -= out[i];
+        else freeW += wt[i];
+      }
+      if (freeW <= 0) break;
+
+      let changed = false;
+      for (let i = 0; i < n; i++) {
+        if (fixed[i]) continue;
+        const v = (rest * wt[i]) / freeW;
+        if (v < MIN) { out[i] = MIN; fixed[i] = true; changed = true; }
+        else if (v > CAP) { out[i] = CAP; fixed[i] = true; changed = true; }
+      }
+      if (!changed) {
+        for (let i = 0; i < n; i++) {
+          if (!fixed[i]) out[i] = (rest * wt[i]) / freeW;
+        }
+        break;
+      }
+    }
+
+    // 浮点误差兜底：等比缩放回总宽，保证第 9 栏右边缘正好落在图版边线上
+    const total = out.reduce((a, b) => a + b, 0) || 1;
+    this.colW = out.map((v) => Math.max(1, (v / total) * w));
+  }
 
   /**
    * 只看一部分星。其余的不隐藏——全隐了就看不出「这个人的星在整幅星图里有多稀少」，
@@ -112,8 +190,11 @@ export class CanvasView {
   colX(i) {
     const { x, w } = this.plot;
     if (this.mobile) return { x, w, cx: x + 10 };
-    const cw = w / REGIONS.length;
-    return { x: x + cw * i, w: cw, cx: x + cw * (i + 0.5) };
+    if (this.colW.length !== REGIONS.length) this.layoutColumns();
+    let left = x;
+    for (let k = 0; k < i; k++) left += this.colW[k];
+    const cw = this.colW[i];
+    return { x: left, w: cw, cx: left + cw / 2 };
   }
 
   yearsPerPx() {
@@ -382,14 +463,16 @@ export class CanvasView {
     const byCol = new Map();
 
     for (const ev of this.events) {
-      if (!this.filter(ev)) continue;
-      const y = this.uToY(yearToU(evRange(ev).point));
+      // filter 的返回值决定形态：'haze' 只留背景晕（精度不够 / 低 rank 被聚合），其余按星点画
+      const mode = this.filter(ev);
+      if (!mode) continue;
+      const y = this.uToY(yearToU(plotYear(ev)));
       if (y < this.plot.y - 90 || y > this.plot.y + this.plot.h + 90) continue;
       // 跨区域事件不属于任何一列：col = -1，落点在整幅宽度上散开
       const col = ev._regionIndex < 0 ? -1 : clamp(ev._regionIndex, 0, REGIONS.length - 1);
       const rad = clamp((1.8 + (ev.rank || 3) * 0.9) * zoomBoost, 1.8, 8.4);
       if (!byCol.has(col)) byCol.set(col, []);
-      byCol.get(col).push({ ev, y, col, rad, x: 0, cross: col < 0 });
+      byCol.get(col).push({ ev, y, col, rad, x: 0, cross: col < 0, haze: mode === 'haze' });
     }
 
     for (const [col, list] of byCol) {
@@ -424,6 +507,15 @@ export class CanvasView {
         a.x = clamp(a.x, lo, hi);
         this.pos.set(a.ev.id, a);
       }
+    }
+
+    // 单帧绘制上限：按 rank 从高到低保留，超出的降级成背景晕。
+    // 只做标记，位置照旧算——星云密度仍然要把它们算进去。
+    if (this.pos.size > MAX_DRAW) {
+      const points = [...this.pos.values()]
+        .filter((p) => !p.haze)
+        .sort((a, b) => (b.ev.rank || 3) - (a.ev.rank || 3));
+      for (let i = MAX_DRAW; i < points.length; i++) points[i].haze = true;
     }
   }
 
@@ -466,16 +558,20 @@ export class CanvasView {
   drawFocus() {
     const days = spanInDays(this.uc, this.us);
     if (days > 400) return;
-    const visible = this.events.filter((e) => this.filter(e));
+    // 只聚焦真正的星点；背景晕不该抢中心
+    const visible = this.events.filter((e) => {
+      const m = this.filter(e);
+      return m && m !== 'haze';
+    });
     if (!visible.length) return;
     let best = null, bestD = Infinity;
     for (const ev of visible) {
-      const d = Math.abs(yearToU(evRange(ev).point) - this.uc);
+      const d = Math.abs(yearToU(plotYear(ev)) - this.uc);
       if (d < bestD) { bestD = d; best = ev; }
     }
     if (!best) return;
     const p = this.pos.get(best.id);
-    if (!p) return;
+    if (!p || p.haze) return;
     const y = p.y;
     const color = regionMeta(best.region).color;
     const strength = days < 2 ? 1 : days < 40 ? 0.72 : 0.4;
@@ -502,7 +598,7 @@ export class CanvasView {
     for (const ev of this.events) {
       if (!this.filter(ev)) continue;
       const p = this.pos.get(ev.id);
-      if (!p) continue;
+      if (!p || p.haze) continue;
       const r = evRange(ev);
       const longSpan = r.years >= 60 || ev.kind === 'process';
       if (!longSpan) continue;
@@ -556,6 +652,24 @@ export class CanvasView {
 
       // 只看一个人的星时，其余压成背景。不隐藏：一片空白说明不了「他点亮了多少」
       const alpha0 = this.dimFactor(ev);
+
+      // 精度不足或低 rank 被聚合的条目：只留一层极淡的背景晕。
+      // 不画星点、不进标签、不参与命中——放大到足够近才会变成真正的星。
+      if (p.haze) {
+        ctx.save();
+        ctx.globalAlpha = alpha0 * 0.6;
+        const hr = Math.max(7, rad * 3.4);
+        const hg = ctx.createRadialGradient(ex, y, 0, ex, y, hr);
+        hg.addColorStop(0, hexA(color, 0.3));
+        hg.addColorStop(1, hexA(color, 0));
+        ctx.fillStyle = hg;
+        ctx.beginPath();
+        ctx.arc(ex, y, hr, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        continue;
+      }
+
       const dimmed = alpha0 < 1;
       ctx.save();
       ctx.globalAlpha = alpha0;
@@ -652,22 +766,21 @@ export class CanvasView {
   /**
    * 标签：两行制 —— 名字在上、纪年在下。
    *
-   * 九栏加侧栏之后每列只剩约 110px，单行「名字 + 年份」会被截成
-   * 「阿波罗 11 …」。两行制让名字独占一行，并允许向左/右各溢出半列——
-   * 相邻列的星在自己列的中心，所以溢出不会撞上星，只会压在空白处。
-   * 真正的冲突用矩形占位检测解决：同高且水平区间重叠就不画。
+   * 列宽现在是按条目数分配的（layoutColumns），所以不能再拿「平均列宽」当
+   * 所有列的上限：东亚栏可能 240px、内亚栏只有 70px。每颗星按自己那一栏的
+   * 宽度决定标签能有多长，窄栏放不下就截断，再窄就干脆不标。
+   * 真正的冲突仍用矩形占位检测解决：同高且水平区间重叠就不画。
    */
   drawLabels() {
     const { ctx } = this;
     if (!this.cands?.length) return;
-    const colW = this.plot.w / REGIONS.length;
-    if (!this.mobile && colW < 78) return;
+    // 平均列宽太窄时整幅都不标字：此时逐列截断只会剩下一堆两字残句
+    if (!this.mobile && this.plot.w / REGIONS.length < 62) return;
 
     const wide = this.us > 0.5;
     const placed = [];
     let drawn = 0;
     const maxLabels = Math.max(18, Math.floor(this.plot.w / 30));
-    const maxW = this.mobile ? this.plot.w - 46 : Math.min(196, colW * 1.3);
 
     ctx.textBaseline = 'alphabetic';
     const sorted = [...this.cands].sort((a, b) => b.rank - a.rank);
@@ -692,12 +805,25 @@ export class CanvasView {
       const spaceR = this.plot.x + this.plot.w - 4 - rx;
       const spaceL = lx - (this.plot.x + 4);
 
+      // 越界余量：标签可以跨过列界一点点，但不能整段压进邻栏。
+      // 列宽按条目数分配之后，邻栏可能只有 56px 宽——旧规则「可以溢出半列」
+      // 会让一行字把整个空栏盖住，连竖排的「此栏待点亮」都埋掉。
+      // 邻栏是空的就放宽：那边没有星可挡，字流过去比截成三个字更有用。
+      const over = (d) => {
+        const k = c.col + d;
+        if (c.col < 0 || k < 0 || k >= REGIONS.length) return 26;
+        return (this.colCount?.[k] || 0) === 0 ? 96 : 26;
+      };
+      const roomR = Math.min(spaceR, c.colRight + over(1) - rx);
+      const roomL = Math.min(spaceL, lx - (c.colLeft - over(-1)));
+      const maxW = this.mobile ? this.plot.w - 46 : 196;
+
       // 先看哪边真放得下：右边够放一整行就优先右，否则用左边。
       // （只按「离边界还有 26px」判断会导致窄屏上的字被屏幕边缘切掉。）
       let side = null, x1 = 0, x2 = 0, label = null;
       const trySide = (dir) => {
         ctx.font = `500 12px ${SERIF}`;
-        const max = Math.min(maxW, dir > 0 ? spaceR : spaceL);
+        const max = Math.min(maxW, dir > 0 ? roomR : roomL);
         const t = fit(c.title, max);
         if (!t) return false;
         const tw = ctx.measureText(t).width;
@@ -706,7 +832,7 @@ export class CanvasView {
         label = t; x1 = a; x2 = a + tw; side = dir > 0 ? 'right' : 'left';
         return true;
       };
-      const preferRight = spaceR >= Math.min(maxW, 96);
+      const preferRight = roomR >= Math.min(maxW, 96);
       if (preferRight) { if (!trySide(1)) trySide(-1); }
       else if (!trySide(-1)) trySide(1);
       if (!side) continue;
@@ -742,7 +868,7 @@ export class CanvasView {
   }
 
   /**
-   * 扫描线：一条黄铜色细线横穿七列。
+   * 扫描线：一条黄铜色细线横穿九栏。
    * 每列中心一个刻度，若该列在此刻附近有事件，刻度变成亮菱形。
    * —— 这是「同一时刻横向对照」唯一被界面表达出来的地方。
    */
@@ -791,9 +917,10 @@ export class CanvasView {
       const c = this.colX(i);
       let near = null, nd = Infinity;
       for (const ev of this.events) {
-        if (!this.filter(ev)) continue;
+        const m = this.filter(ev);
+        if (!m || m === 'haze') continue;      // 背景晕不点灯，它此刻还不是一颗星
         if (ev._regionIndex !== i) continue;   // 跨区域条目不落到任何一栏的刻度上
-        const ey = this.uToY(yearToU(evRange(ev).point));
+        const ey = this.uToY(yearToU(plotYear(ev)));
         const d = Math.abs(ey - y);
         if (d < nd) { nd = d; near = ev; }
       }

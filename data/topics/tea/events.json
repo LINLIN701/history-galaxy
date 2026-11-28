@@ -1019,6 +1019,200 @@
           "note": "按公开史料梳理起草，claims 仍为空，等待第一位真人认领并补出处"
         }
       ]
+    },
+    {
+      "id": "E000016",
+      "slug": "java-assam-seed",
+      "kind": "point",
+      "title": {
+        "zh": "爪哇引种阿萨姆茶种，荷属东印度茶业起飞",
+        "en": "Assam Seed Reaches Java"
+      },
+      "summary": {
+        "zh": "荷兰人 17 世纪末把茶带进爪哇，只作园中观赏；1878 年从阿萨姆引入茶种之后，爪哇与苏门答腊的茶园才成为真正的出口产业。今日印尼仍是世界主要产茶国之一。"
+      },
+      "time": {
+        "start": {
+          "astronomical_year": 1878,
+          "month": null,
+          "day": null,
+          "earliest": 1878,
+          "latest": 1878,
+          "precision": "YEAR",
+          "raw": "1878 年",
+          "calendar": "gregorian-proleptic"
+        },
+        "end": null
+      },
+      "places": [
+        {
+          "name": {
+            "zh": "爪哇"
+          },
+          "lat": -7.5,
+          "lon": 110.0,
+          "modern": {
+            "zh": "印度尼西亚爪哇岛"
+          }
+        }
+      ],
+      "region": "sea",
+      "civilizations": [
+        "爪哇"
+      ],
+      "categories": [
+        "economy",
+        "culture"
+      ],
+      "rank": 2,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": {
+        "created_by": null,
+        "created_at": "2026-11-28",
+        "ai_assisted": true,
+        "topic": "tea"
+      },
+      "credits": [
+        {
+          "by": "ai-collab",
+          "role": "author",
+          "at": "2026-11-28",
+          "note": "按公开史料梳理起草，claims 仍为空，等待第一位真人认领并补出处"
+        }
+      ]
+    },
+    {
+      "id": "E000017",
+      "slug": "kenya-tea",
+      "kind": "point",
+      "title": {
+        "zh": "茶传入肯尼亚，红茶产地南移非洲",
+        "en": "Tea Arrives in Kenya"
+      },
+      "summary": {
+        "zh": "1903 年茶随殖民农业进入肯尼亚高地，1920 年代起大规模商业种植。一个多世纪后，肯尼亚是全球最大的红茶出口国——茶从亚洲作物变成非洲产业。"
+      },
+      "time": {
+        "start": {
+          "astronomical_year": 1903,
+          "month": null,
+          "day": null,
+          "earliest": 1903,
+          "latest": 1903,
+          "precision": "YEAR",
+          "raw": "1903 年",
+          "calendar": "gregorian-proleptic"
+        },
+        "end": null
+      },
+      "places": [
+        {
+          "name": {
+            "zh": "肯尼亚高地"
+          },
+          "lat": -0.37,
+          "lon": 35.28,
+          "modern": {
+            "zh": "肯尼亚凯里乔"
+          }
+        }
+      ],
+      "region": "ssa",
+      "civilizations": [
+        "肯尼亚"
+      ],
+      "categories": [
+        "economy",
+        "geo"
+      ],
+      "rank": 2,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": {
+        "created_by": null,
+        "created_at": "2026-11-28",
+        "ai_assisted": true,
+        "topic": "tea"
+      },
+      "credits": [
+        {
+          "by": "ai-collab",
+          "role": "author",
+          "at": "2026-11-28",
+          "note": "按公开史料梳理起草，claims 仍为空，等待第一位真人认领并补出处"
+        }
+      ]
+    },
+    {
+      "id": "E000018",
+      "slug": "png-highlands-tea",
+      "kind": "point",
+      "title": {
+        "zh": "巴布亚新几内亚高地出现茶园",
+        "en": "Tea Reaches the New Guinea Highlands"
+      },
+      "summary": {
+        "zh": "20 世纪 30 年代茶被引入新几内亚，50 年代在瓦吉谷一带形成商业茶园。大洋洲的茶几乎与咖啡同步到来，属于殖民农业在太平洋的最后一次扩张。"
+      },
+      "time": {
+        "start": {
+          "astronomical_year": 1950,
+          "month": null,
+          "day": null,
+          "earliest": 1930,
+          "latest": 1960,
+          "precision": "DECADE",
+          "raw": "1950 年代",
+          "calendar": "gregorian-proleptic"
+        },
+        "end": null
+      },
+      "places": [
+        {
+          "name": {
+            "zh": "瓦吉谷"
+          },
+          "lat": -5.9,
+          "lon": 144.6,
+          "modern": {
+            "zh": "巴布亚新几内亚西高地省"
+          }
+        }
+      ],
+      "region": "oceania",
+      "civilizations": [
+        "巴布亚新几内亚"
+      ],
+      "categories": [
+        "economy"
+      ],
+      "rank": 1,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": {
+        "created_by": null,
+        "created_at": "2026-11-28",
+        "ai_assisted": true,
+        "topic": "tea"
+      },
+      "credits": [
+        {
+          "by": "ai-collab",
+          "role": "author",
+          "at": "2026-11-28",
+          "note": "按公开史料梳理起草，claims 仍为空，等待第一位真人认领并补出处"
+        }
+      ]
     }
   ]
 }

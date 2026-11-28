@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>历史银河 · History Galaxy</title>
 <meta name="description" content="把人类全部可考的历史，放进一张可以缩放到「一天」的星空里。全部开源，永久免费。" />
-<link rel="stylesheet" href="./css/app.css?v=12" />
+<link rel="stylesheet" href="./css/app.css?v=14" />
 </head>
 <body>
 
@@ -46,11 +46,14 @@
   </div>
 
   <div class="meta">
-    <span class="meta-item"><i>收录</i><b id="stat-count" class="mono">—</b></span>
+    <span class="meta-item" title="此刻画成星点的条目数 / 载入总数（当前为演示数据，尚未逐条核实）"><i>在册</i><b id="stat-count" class="mono">—</b></span>
     <span class="meta-item"><i>视野</i><b id="stat-span" class="mono">—</b></span>
   </div>
 
-  <nav class="nav" aria-label="个人与贡献">
+  <nav class="nav" aria-label="参与、个人与贡献">
+    <button id="nav-join" class="nav-btn nav-cta" title="参与：补一条出处、纠一个错、加一颗星">
+      <span class="nav-ico">✎</span><span class="nav-label">参与</span>
+    </button>
     <button id="nav-me" class="nav-btn" title="我的观测台（M）">
       <span class="nav-ico">◎</span><span class="nav-label">观测台</span>
     </button>
@@ -83,6 +86,8 @@
         <span class="side-title">此刻在册</span>
         <span class="side-count mono" id="side-count">—</span>
       </div>
+      <!-- 一条 published 都没有时由 JS 显示：这批是演示稿，不是已核实的数据 -->
+      <div class="side-note" id="demo-note" hidden></div>
       <div class="side-scroll" id="side-list"></div>
       <button class="side-collapse" id="side-toggle" title="收起星表（[）">
         <span>◀</span> 收起
@@ -95,7 +100,7 @@
   <main id="stage">
     <canvas id="sky"></canvas>
 
-    <!-- 窄屏没有七列可对照，用一行色标交代区域 -->
+    <!-- 窄屏不做九栏并置，用一行色标交代区域 -->
     <div class="legend" id="legend" aria-hidden="true"></div>
 
     <!-- 时间切片：扫描线右端的年份读数 -->
@@ -123,6 +128,7 @@
 
     <div id="daily" class="daily" hidden>
       <div class="daily-card">
+        <button id="daily-close" class="daily-close" title="关闭（Esc）· 回到原来的视野">✕</button>
         <div class="daily-orn" aria-hidden="true"><span></span><i>✦</i><span></span></div>
         <div class="daily-kicker">此一日 · 全世界只有这一颗星</div>
         <h2 id="daily-title"></h2>
@@ -177,6 +183,6 @@
     </div>
   </div>
 
-<script type="module" src="./js/app.js?v=12"></script>
+<script type="module" src="./js/app.js?v=14"></script>
 </body>
 </html>

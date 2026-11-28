@@ -1,5 +1,5 @@
 {
-  "_warning": "由 ChronoAtlas/index.html 内联数据迁移而来（Gemini 起草），未经逐条核实，不得直接发布。",
+  "_warning": "前 27 条由 ChronoAtlas/index.html 内联数据迁移（Gemini 起草）；末 3 条于 2026-11-28 由 AI 按公开史料起草，用于填补空区域栏。全部未经逐条核实，不得直接发布。",
   "version": 1,
   "events": [
     {
@@ -1460,6 +1460,202 @@
           "role": "author",
           "at": "2026-11-28",
           "note": "从早期原型迁移并重新按 schema 整理，事实尚未逐条回溯原始出处"
+        }
+      ]
+    },
+    {
+      "id": "E000128",
+      "slug": "malaya-rubber",
+      "kind": "point",
+      "title": {
+        "zh": "橡胶苗经邱园移植马来亚，东南亚橡胶带成形",
+        "en": "Rubber Reaches Malaya"
+      },
+      "summary": {
+        "zh": "威克姆 1876 年从亚马逊带回的橡胶种子在邱园育成苗株，1877 年送到新加坡与马来亚。三十年后汽车工业爆发，马来亚成为世界橡胶中心——一次植物移植改写了东南亚的经济地理。"
+      },
+      "time": {
+        "start": {
+          "astronomical_year": 1877,
+          "month": null,
+          "day": null,
+          "earliest": 1877,
+          "latest": 1877,
+          "precision": "YEAR",
+          "raw": "1877 年",
+          "calendar": "gregorian-proleptic"
+        },
+        "end": null
+      },
+      "places": [
+        {
+          "name": {
+            "zh": "马来亚"
+          },
+          "lat": 3.1,
+          "lon": 101.7,
+          "modern": {
+            "zh": "马来西亚半岛"
+          }
+        }
+      ],
+      "region": "sea",
+      "civilizations": [
+        "英属马来亚"
+      ],
+      "categories": [
+        "economy",
+        "tech"
+      ],
+      "rank": 4,
+      "historicity": "documented",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": {
+        "created_by": null,
+        "created_at": "2026-11-28",
+        "ai_assisted": true,
+        "topic": "tech-legacy"
+      },
+      "credits": [
+        {
+          "by": "ai-collab",
+          "role": "author",
+          "at": "2026-11-28",
+          "note": "按公开史料梳理起草，claims 仍为空，等待第一位真人认领并补出处"
+        }
+      ]
+    },
+    {
+      "id": "E000129",
+      "slug": "great-zimbabwe",
+      "kind": "point",
+      "title": {
+        "zh": "大津巴布韦干砌石城",
+        "en": "Great Zimbabwe"
+      },
+      "summary": {
+        "zh": "绍纳人以不施灰浆的干砌石墙筑起大围场与高塔，11 至 15 世纪间控制着内陆黄金与印度洋象牙贸易。它是撒哈拉以南非洲最大的古代石构建筑群，也是殖民时代长期被否认的非洲本土创造。"
+      },
+      "time": {
+        "start": {
+          "astronomical_year": 1300,
+          "month": null,
+          "day": null,
+          "earliest": 1100,
+          "latest": 1450,
+          "precision": "CENTURY",
+          "raw": "约 11—15 世纪",
+          "calendar": "unspecified"
+        },
+        "end": null
+      },
+      "places": [
+        {
+          "name": {
+            "zh": "大津巴布韦"
+          },
+          "lat": -20.27,
+          "lon": 30.93,
+          "modern": {
+            "zh": "津巴布韦马斯温戈省"
+          }
+        }
+      ],
+      "region": "ssa",
+      "civilizations": [
+        "绍纳"
+      ],
+      "categories": [
+        "polity",
+        "culture",
+        "economy"
+      ],
+      "rank": 3,
+      "historicity": "archaeological",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": {
+        "created_by": null,
+        "created_at": "2026-11-28",
+        "ai_assisted": true,
+        "topic": "tech-legacy"
+      },
+      "credits": [
+        {
+          "by": "ai-collab",
+          "role": "author",
+          "at": "2026-11-28",
+          "note": "按公开史料梳理起草，claims 仍为空，等待第一位真人认领并补出处"
+        }
+      ]
+    },
+    {
+      "id": "E000130",
+      "slug": "polynesian-voyaging",
+      "kind": "point",
+      "title": {
+        "zh": "南岛语族抵达新西兰，太平洋殖民完成",
+        "en": "Polynesian Voyagers Reach Aotearoa"
+      },
+      "summary": {
+        "zh": "双体独木舟借季风与星象导航，把人类送上了地球上最分散的一片海洋。约 13 世纪抵达新西兰之后，太平洋上最后一块大型陆地也被点亮。"
+      },
+      "time": {
+        "start": {
+          "astronomical_year": 1280,
+          "month": null,
+          "day": null,
+          "earliest": 1200,
+          "latest": 1300,
+          "precision": "CENTURY",
+          "raw": "约 13 世纪",
+          "calendar": "unspecified"
+        },
+        "end": null
+      },
+      "places": [
+        {
+          "name": {
+            "zh": "新西兰（Aotearoa）"
+          },
+          "lat": -41.3,
+          "lon": 174.8,
+          "modern": {
+            "zh": "新西兰"
+          }
+        }
+      ],
+      "region": "oceania",
+      "civilizations": [
+        "波利尼西亚"
+      ],
+      "categories": [
+        "geo",
+        "tech"
+      ],
+      "rank": 4,
+      "historicity": "archaeological",
+      "part_of": null,
+      "related": [],
+      "claims": [],
+      "status": "draft",
+      "provenance": {
+        "created_by": null,
+        "created_at": "2026-11-28",
+        "ai_assisted": true,
+        "topic": "tech-legacy"
+      },
+      "credits": [
+        {
+          "by": "ai-collab",
+          "role": "author",
+          "at": "2026-11-28",
+          "note": "按公开史料梳理起草，claims 仍为空，等待第一位真人认领并补出处"
         }
       ]
     }

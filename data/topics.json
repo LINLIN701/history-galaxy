@@ -2,13 +2,13 @@
   {
     "id": "tea",
     "title": { "zh": "茶：一片叶子的全球旅行" },
-    "note": "schema 演示数据，15 条，出处待补",
+    "note": "schema 演示数据，18 条，出处待补",
     "status": "demo"
   },
   {
     "id": "tech-legacy",
     "title": { "zh": "技术与全球联络（原型迁移）" },
-    "note": "由 v2.0 原型迁移，27 条，Gemini 起草未经核实",
+    "note": "由 v2.0 原型迁移 27 条 + 补 3 条，AI 起草未经核实",
     "status": "demo"
   }
 ]

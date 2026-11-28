@@ -4,15 +4,20 @@
 
 import {
   yearToU, uToYear, spanInDays, solveSpan, snapSpan, U_MIN,
-  fmtYear, fmtPrecise, evRange,
-} from './time.js?v=12';
-import { loadAll, findEvent, CATEGORIES, REGIONS, regionMeta, catLabel } from './data.js?v=12';
-import { CanvasView } from './canvas.js?v=12';
-import { loadPeople, personRecord, leaderboard, PRICING, ROLE_LABEL } from './people.js?v=12';
-import { store } from './store.js?v=12';
-import { auth } from './auth.js?v=12';
+  fmtYear, fmtWhen, fmtPrecise, evRange, plotYear,
+} from './time.js?v=14';
+import { loadAll, findEvent, CATEGORIES, REGIONS, regionMeta, catLabel } from './data.js?v=14';
+import { CanvasView } from './canvas.js?v=14';
+import { loadPeople, personRecord, leaderboard, PRICING, ROLE_LABEL } from './people.js?v=14';
+import { store } from './store.js?v=14';
+import { auth } from './auth.js?v=14';
 
 const $ = (id) => document.getElementById(id);
+
+/* 贡献入口的落点。条目不是表单写库，全部走 Git，所以入口是 issue 选择页：
+   两个模板（新条目 / 纠错）都在里面，链接不会因为改名而失效。 */
+const REPO = 'https://github.com/LINLIN701/history-galaxy';
+const NEW_ISSUE = `${REPO}/issues/new/choose`;
 
 const el = {
   canvas: $('sky'),
@@ -31,12 +36,14 @@ const el = {
   dailyClaims: $('daily-claims'),
   dailyPrev: $('daily-prev'),
   dailyNext: $('daily-next'),
+  dailyClose: $('daily-close'),
   loading: $('loading'),
   error: $('error'),
   hint: $('hint'),
   side: $('side'),
   sideList: $('side-list'),
   sideCount: $('side-count'),
+  demoNote: $('demo-note'),
   sideToggle: $('side-toggle'),
   sideOpen: $('side-open'),
   scanReadout: $('scan-readout'),
@@ -46,6 +53,7 @@ const el = {
   panelClose: $('panel-close'),
   navMe: $('nav-me'),
   navCrew: $('nav-crew'),
+  navJoin: $('nav-join'),
   navAccount: $('nav-account'),
   accountAva: $('account-ava'),
   accountIco: $('account-ico'),
@@ -66,7 +74,36 @@ let anim = null;
 let activeCat = null;      // null = 全部
 let dirty = true;
 let currentDaily = null;
-let dailyDismissed = false;
+/**
+ * 记的是「关掉的是哪一颗」，不是一个布尔值。
+ *
+ * 布尔值时时刻要复位：关闭后视野回到宽视野，而恢复动画经过「宽视野」的那一刻
+ * 会把 dismissed 清掉，动画落地后卡片又自己弹回来。按 id 记就不需要复位，
+ * 换一颗星、或者再点一次同一颗，都会重新出现。
+ */
+let dailyDismissedId = null;
+
+/**
+ * 点开一颗星之前的视野。
+ *
+ * 点星会把视图推到「刚好看得清这一颗」的跨度，这是对的；但关掉卡片以后
+ * 留在那个尺度上就不对了——用户本来在全史里逛，看完一颗星被扔在 1 天的窗口里，
+ * 只能再点一次「回到全史」，等于每次都丢掉上下文。
+ * 所以离开浏览状态时记一笔，关闭时飞回去。用户自己缩放/平移过就作废：
+ * 那时他已经接管了视野，再跳回去反而是打断。
+ */
+let viewMemo = null;
+
+function rememberView() {
+  if (!viewMemo) viewMemo = { uc: view.uc, us: view.us };
+}
+
+function restoreView(dur = 520) {
+  if (!viewMemo) return;
+  const m = viewMemo;
+  viewMemo = null;
+  animateTo(m.uc, m.us, dur);
+}
 
 /* ---------- 视图 ---------- */
 
@@ -82,6 +119,7 @@ function setView(uc, us) {
 }
 
 function zoomAt(screenY, factor) {
+  viewMemo = null;   // 用户自己动了缩放：返回点作废
   const pos = Math.min(1, Math.max(0, (screenY - cv.plot.y) / cv.plot.h));
   const uAt = view.uc - view.us / 2 + pos * view.us;
   let us = Math.min(1, Math.max(U_MIN, view.us * factor));
@@ -96,6 +134,7 @@ function zoomAt(screenY, factor) {
 }
 
 function panByPx(dyPx) {
+  viewMemo = null;   // 同上：自己拖过了，就别再被拽回去
   setView(view.uc + (dyPx / cv.plot.h) * view.us, view.us);
 }
 
@@ -109,8 +148,8 @@ function animateTo(uc, us, dur = 640) {
 }
 
 function flyToEvent(ev) {
-  const point = evRange(ev).point;
-  const u = yearToU(point);
+  rememberView();
+  const u = yearToU(plotYear(ev));
   const prec = ev.time.start.precision;
   const targetDays = prec === 'DAY' ? 1 : prec === 'MONTH' ? 30 : 3650;
   animateTo(u, solveSpan(u, targetDays));
@@ -122,6 +161,7 @@ function flyToEvent(ev) {
  * 两者同时出现会互相遮挡，所以必须二选一。
  */
 function selectEvent(ev, delay = 620) {
+  dailyDismissedId = null;   // 再点一次同一颗星，卡片应该重新出现
   flyToEvent(ev);
   setSelected(ev.id);
   if (ev.time.start.precision === 'DAY') return;
@@ -130,11 +170,29 @@ function selectEvent(ev, delay = 620) {
 
 /* ---------- 过滤 ---------- */
 
+/** 当前视野跨度，每帧算一次。visible() 会被调用几百次，不能每次都重算对数。 */
+let viewDays = spanInDays(0.5, 1);
+
+/**
+ * 这个视野里该画什么。规则来自 docs/02 §4 的精度分层表，改这里必须同步改那张表。
+ *
+ * 返回值三态：
+ *   'point' —— 画成星点，可点、可标、可被扫描线点亮
+ *   'haze'  —— 只留一层背景晕：精度不够（年精度在月视野里）或低 rank 在全史视野被聚合
+ *   false   —— 不画
+ */
 function visible(ev) {
   if (activeCat && !ev.categories.includes(activeCat)) return false;
-  const days = spanInDays(view.uc, view.us);
-  if (days < 30 && ev.time.start.precision !== 'DAY') return false;
-  return true;
+  const prec = ev.time.start.precision;
+
+  // 日级视野：只画日精度。月/年精度在这时候连位置都是猜的
+  if (viewDays < 30) return prec === 'DAY' ? 'point' : false;
+  // 月级视野：日、月精度成星；年及更粗淡出为背景晕
+  if (viewDays < 365) return prec === 'DAY' || prec === 'MONTH' ? 'point' : 'haze';
+  // 年级视野：落到年就够用了
+  if (viewDays <= 3650) return 'point';
+  // 全史尺度：按 rank 聚合，1–2 级并入密度星云，不画单点
+  return (ev.rank || 3) >= 3 ? 'point' : 'haze';
 }
 
 /* ---------- 绘制循环 ---------- */
@@ -151,6 +209,8 @@ function loop(now) {
     if (t >= 1) anim = null;
   }
   if (cv && cv.stepScan()) dirty = true;
+
+  viewDays = spanInDays(view.uc, view.us);
 
   if (dirty && cv) {
     dirty = false;
@@ -170,9 +230,10 @@ function loop(now) {
 function updateStats() {
   const from = uToYear(view.uc - view.us / 2);
   const to = uToYear(view.uc + view.us / 2);
-  const n = events.filter(visible).length;
+  // 只数画成星点的：背景晕不算「在册」，否则顶栏说有 48 条、画布上只有 39 颗
+  const n = events.filter((e) => visible(e) === 'point').length;
   el.statCount.textContent = `${n} / ${events.length} 条`;
-  el.statSpan.textContent = `${fmtYear(from)} — ${fmtYear(to)}`;
+  el.statSpan.textContent = `${fmtWhen(from, viewDays)} — ${fmtWhen(to, viewDays)}`;
 }
 
 /* ---------- 左侧星表 ---------- */
@@ -181,7 +242,7 @@ let sideSig = '';
 let selectedId = null;
 
 function inView(ev) {
-  const u = yearToU(evRange(ev).point);
+  const u = yearToU(plotYear(ev));
   return u >= view.uc - view.us / 2 && u <= view.uc + view.us / 2;
 }
 
@@ -193,7 +254,8 @@ function centuryLabel(year) {
 }
 
 function renderSide() {
-  const list = events.filter((e) => visible(e) && inView(e))
+  // 星表跟画布保持一致：只列画成星点的条目，背景晕不进名单
+  const list = events.filter((e) => visible(e) === 'point' && inView(e))
     .sort((a, b) => b.time.start.astronomical_year - a.time.start.astronomical_year);
 
   const sig = list.length + '|' + (list[0]?.id || '') + '|' + (list[list.length - 1]?.id || '');
@@ -262,38 +324,45 @@ function updateScanReadout() {
   if (!inPlot) return;
   el.scanReadout.style.top = y + 'px';
   el.scanReadout.classList.toggle('active', cv.scanActive);
-  const label = fmtYear(cv.scanYear());
+  const label = fmtWhen(cv.scanYear(), viewDays);
   if (el.scanYear.textContent !== label) el.scanYear.textContent = label;
 }
 
 /* ---------- 每日一星 ---------- */
 
+/**
+ * 视野窗口内的日精度条目。
+ *
+ * 判定用 u 区间，不用「年份相差 1 年内」——后者会把同一年里别的日子也算进来，
+ * 于是 7 天视野里明明只有一颗星，却因为同年还有第二条而不出现卡片。
+ */
 function dayEventsInView() {
-  const from = uToYear(view.uc - view.us / 2);
-  const to = uToYear(view.uc + view.us / 2);
+  const lo = view.uc - view.us / 2;
+  const hi = view.uc + view.us / 2;
   return events
     .filter((e) => e.time.start.precision === 'DAY')
     .filter((e) => {
-      const y = e.time.start.astronomical_year;
-      return y >= Math.floor(from) - 1 && y <= Math.ceil(to) + 1;
+      const u = yearToU(plotYear(e));
+      return u >= lo && u <= hi;
     })
     .sort((a, b) => a.time.start.astronomical_year - b.time.start.astronomical_year);
 }
 
 function updateDaily() {
-  const days = spanInDays(view.uc, view.us);
-  if (days > 7) {
-    dailyDismissed = false;
+  if (viewDays > 7) {
     if (currentDaily) { el.daily.hidden = true; currentDaily = null; }
     return;
   }
-  if (dailyDismissed) return;
   const list = dayEventsInView();
   if (list.length !== 1) {
     if (currentDaily) { el.daily.hidden = true; currentDaily = null; }
     return;
   }
   const ev = list[0];
+  if (ev.id === dailyDismissedId) {
+    if (currentDaily) { el.daily.hidden = true; currentDaily = null; }
+    return;
+  }
   if (currentDaily && currentDaily.id === ev.id && !el.daily.hidden) return;
   currentDaily = ev;
   renderDaily(ev);
@@ -337,10 +406,10 @@ function gotoDay(delta) {
   const idx = currentDaily ? all.findIndex((e) => e.id === currentDaily.id) : -1;
   const next = all[Math.min(all.length - 1, Math.max(0, idx + delta))];
   if (!next) return;
-  dailyDismissed = false;
+  dailyDismissedId = null;
   el.daily.hidden = true;
   currentDaily = null;
-  const u = yearToU(evRange(next).point);
+  const u = yearToU(plotYear(next));
   animateTo(u, solveSpan(u, 1), 700);
 }
 
@@ -355,6 +424,8 @@ function openDrawer(ev) {
   const r = evRange(ev);
 
   const bits = [];
+  // 放大过就别让人自己找回来的路。这不是「关闭」，是「回到刚才那一片星空」
+  bits.push(`<button class="d-back" data-back>← 返回星图</button>`);
   bits.push(`<div class="d-kicker">
       <span class="d-dot" style="background:${meta.color};box-shadow:0 0 8px ${meta.color}"></span>
       ${meta.zh} · ${kindLabel(ev.kind)}
@@ -386,13 +457,15 @@ function openDrawer(ev) {
   const claims = ev.claims || [];
   bits.push(`<div class="d-section"><h4>史料与出处（${claims.length}）</h4>`);
   if (!claims.length) {
-    bits.push(`<div class="d-empty">还没有出处。按本项目的规矩，这条不满足发布条件，目前是一颗待点亮的暗星。</div>`);
+    bits.push(`<div class="d-empty">还没有出处。按本项目的规矩，这条不满足发布条件，目前是一颗待点亮的暗星。</div>
+      <a class="p-act" href="${NEW_ISSUE}" target="_blank" rel="noopener">我来补一条出处 →</a>`);
   } else {
     for (const c of claims) {
       const st = typeof c.statement === 'string' ? c.statement : c.statement?.zh || '';
       const url = c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(shortUrl(c.url))}</a>` : '无链接';
       bits.push(`<div class="d-claim">${esc(st)}<br><span style="color:var(--dim2);font-size:11px">${esc(c.source_type)} · ${esc(c.license || '许可未记')} · </span>${url}</div>`);
     }
+    bits.push(`<a class="p-act" href="${NEW_ISSUE}" target="_blank" rel="noopener">发现哪里不对？去纠错 →</a>`);
   }
   bits.push('</div>');
 
@@ -430,10 +503,25 @@ function openDrawer(ev) {
   history.replaceState(null, '', `#/e/${ev.slug}`);
 }
 
-function closeDrawer() {
+/**
+ * 关抽屉。默认把视野送回点开这颗星之前的位置——
+ * 放大是为了看清一颗星，不是为了离开原来的地方。
+ */
+function closeDrawer(restore = true) {
+  const wasOpen = el.drawer.classList.contains('open');
   el.drawer.classList.remove('open');
   el.drawer.setAttribute('aria-hidden', 'true');
   history.replaceState(null, '', location.pathname + location.search);
+  if (wasOpen && restore) restoreView();
+}
+
+/** 关掉「每日一星」卡片，同样回到原来的视野 */
+function closeDaily() {
+  if (el.daily.hidden) return;
+  dailyDismissedId = currentDaily ? currentDaily.id : null;
+  el.daily.hidden = true;
+  currentDaily = null;
+  restoreView();
 }
 
 function kindLabel(k) {
@@ -619,8 +707,8 @@ function bindInput() {
     if (e.key === 'Escape') {
       if (!el.gate.hidden) closeGate();
       else if (panelMode) closePanel();
-      else closeDrawer();
-      el.daily.hidden = true;
+      else if (el.drawer.classList.contains('open')) closeDrawer();
+      else if (!el.daily.hidden) closeDaily();
     }
     if (e.key === 'm' || e.key === 'M') {
       panelMode === 'me' ? closePanel() : openPanel('me');
@@ -630,7 +718,7 @@ function bindInput() {
 
   $('zoom-in').onclick = () => zoomAt(cv.plot.y + cv.plot.h / 2, 0.78);
   $('zoom-out').onclick = () => zoomAt(cv.plot.y + cv.plot.h / 2, 1.28);
-  $('zoom-reset').onclick = () => animateTo(0.5, 1, 700);
+  $('zoom-reset').onclick = () => { viewMemo = null; animateTo(0.5, 1, 700); };
 
   el.sideToggle.onclick = () => {
     el.side.classList.add('collapsed');
@@ -649,6 +737,7 @@ function bindInput() {
 
   /* 面板：入口、关闭、内部点击 */
   el.navMe.onclick = () => (panelMode === 'me' ? closePanel() : openPanel('me'));
+  el.navJoin.onclick = () => (panelMode === 'join' ? closePanel() : openPanel('join'));
   el.navCrew.onclick = () =>
     panelMode === 'crew' || panelMode === 'person' ? closePanel() : openPanel('crew');
   el.panelClose.onclick = () => closePanel();
@@ -667,6 +756,7 @@ function bindInput() {
     const act = e.target.closest('[data-act]');
     if (!act) return;
     if (act.dataset.act === 'crew') { openPanel('crew'); return; }
+    if (act.dataset.act === 'join') { openPanel('join'); return; }
     if (act.dataset.act === 'gate') { openGate(); return; }
     if (act.dataset.act === 'signout') {
       act.disabled = true;
@@ -688,6 +778,8 @@ function bindInput() {
 
   /* 抽屉里的收藏与署名 */
   el.drawerBody.addEventListener('click', (e) => {
+    const back = e.target.closest('[data-back]');
+    if (back) { closeDrawer(); return; }
     const fav = e.target.closest('[data-fav]');
     if (fav) {
       const on = store.toggleFav(fav.dataset.fav);
@@ -707,13 +799,11 @@ function bindInput() {
   el.dailyPrev.onclick = () => gotoDay(-1);
   el.dailyNext.onclick = () => gotoDay(1);
 
-  // 点背景关闭「每日一星」
+  // 点背景或右上角关闭「每日一星」，都回到原来那颗星所在的视野
   el.daily.addEventListener('click', (e) => {
-    if (e.target === el.daily) {
-      el.daily.hidden = true;
-      dailyDismissed = true;
-    }
+    if (e.target === el.daily) closeDaily();
   });
+  el.dailyClose.onclick = closeDaily;
 
   window.addEventListener('resize', () => { cv.resize(); dirty = true; });
 }
@@ -749,6 +839,7 @@ function openPanel(mode, key = null, push = true) {
   el.panel.classList.add('open');
   el.panel.setAttribute('aria-hidden', 'false');
   el.navMe.classList.toggle('on', mode === 'me');
+  el.navJoin.classList.toggle('on', mode === 'join');
   el.navCrew.classList.toggle('on', mode === 'crew' || mode === 'person');
 
   // 星表让位。面板盖在星表上会两层抽屉打架
@@ -761,7 +852,7 @@ function openPanel(mode, key = null, push = true) {
   renderPanel(key);
 
   if (push) {
-    const h = mode === 'person' ? `#/u/${key}` : mode === 'me' ? '#/me' : '#/crew';
+    const h = mode === 'person' ? `#/u/${key}` : `#/${mode}`;
     if (location.hash !== h) history.replaceState(null, '', h);
   }
 }
@@ -771,6 +862,7 @@ function closePanel(clearHash = true) {
   el.panel.classList.remove('open');
   el.panel.setAttribute('aria-hidden', 'true');
   el.navMe.classList.remove('on');
+  el.navJoin.classList.remove('on');
   el.navCrew.classList.remove('on');
   cv.setHighlight(null);
   dirty = true;
@@ -889,6 +981,7 @@ function renderPanel(key) {
   if (panelMode === 'person') renderPerson(key);
   else if (panelMode === 'me') renderMe();
   else if (panelMode === 'crew') renderCrew();
+  else if (panelMode === 'join') renderJoin();
 }
 
 /** 积分条：四个科目并排。分母用本人最高的一项，不是满分——看的是结构，不是进度 */
@@ -1079,9 +1172,9 @@ function renderMe() {
 
     <div class="p-sec">
       <h4>想留下点东西？</h4>
-      <p>观测台只是读。要让自己的名字出现在星上，得去提交条目或补出处——
+      <p>观测台只是读。要让自己的名字出现在星上，得去补出处、纠错、或者加一条——
       每一条被采纳的贡献都会永久署在对应的星上。</p>
-      <button class="p-act" data-act="crew">看看现在有谁</button>
+      <button class="p-act" data-act="join">怎么参与 →</button>
     </div>`;
 }
 
@@ -1122,6 +1215,68 @@ function renderCrew() {
     </div>`;
 }
 
+/* ---------- 参与 ---------- */
+
+/**
+ * 「参与」面板。
+ *
+ * 之前入口只存在于观测台的一句正文里（「去提交条目或补出处」），点不下去——
+ * 一个靠共建的项目，最该显眼的动作却不在界面上，这是产品问题，不是文案问题。
+ * 这里把三条能真动手的路径摆出来，每条都落到 issue 页面：
+ * 数据在 Git 里，所以入口是 issue 和 PR，不是网页表单。
+ */
+function renderJoin() {
+  cv.setHighlight(null);
+  dirty = true;
+
+  const drafts = events.filter((e) => e.status !== 'published').length;
+  const dark = events.filter((e) => !(e.claims || []).length).length;
+
+  el.panelBody.innerHTML = `
+    <div class="p-kicker">参与 · Contribute</div>
+    <h3 class="p-name">点亮一颗暗星</h3>
+    <div class="p-sub">${events.length} 条里 ${dark} 条还没有出处——补上一条，那颗星才算真的亮</div>
+
+    <div class="j-card">
+      <span class="j-n">01</span>
+      <b>补一条出处</b>
+      <p>打开任意一颗星，看到「还没有出处」，就去找一个你自己点得开的来源：一手文献、考古报告、权威辞书都行，内容农场的转载不行。把链接贴进 issue，这类修改通常直接合并。</p>
+      <a class="p-act" href="${NEW_ISSUE}" target="_blank" rel="noopener">开一个「纠错 / 补充出处」 →</a>
+    </div>
+
+    <div class="j-card">
+      <span class="j-n">02</span>
+      <b>加一颗星</b>
+      <p>一条 = 一个有明确时空边界的叙事单元（「安史之乱」，不是「唐朝的一些事」）。按模板填时间、区域、一句话说明和一个来源，不需要懂 Git。</p>
+      <a class="p-act" href="${NEW_ISSUE}" target="_blank" rel="noopener">开一个「提交一条历史事件」 →</a>
+    </div>
+
+    <div class="j-card">
+      <span class="j-n">03</span>
+      <b>认领一颗暗星</b>
+      <p>AI 起草的条目署的是来源标记，不是人——让某个人替没核过的内容背书是错的。你核对过、补上出处，这颗星才记在你名下，署名永久留在星上。</p>
+      <a class="p-act" href="${REPO}/blob/main/docs/03-%E8%B4%A1%E7%8C%AE%E4%B8%8E%E5%AE%A1%E6%A0%B8%E8%A7%84%E5%88%99.md" target="_blank" rel="noopener">积分与审核规则 →</a>
+    </div>
+
+    <div class="p-sec">
+      <h4>为什么没有「提交」按钮</h4>
+      <p>条目不是表单直接写进数据库。数据全在 Git 仓库里，每条改动都要留痕、能回滚、能追到是谁改的——所以入口是 issue 和 PR。现在 ${drafts} 条还是 draft 状态，就是这个流程没走完的证据。</p>
+    </div>
+
+    <div class="p-sec">
+      <h4>三条硬规矩</h4>
+      <p>有出处才算数；争议条目并列多源、不选边；不许编来源、编许可、编审核状态。</p>
+    </div>
+
+    <div class="p-sec">
+      <h4>已经有人在册</h4>
+      <p>目前 ${people.humans.length} 人。名单短得诚实——计分要有人认领，AI 起草的一条都不算。</p>
+      <button class="p-act" data-act="crew">看看贡献者名录</button>
+    </div>
+
+    <p class="j-fine">数据 CC BY-SA 4.0 · 代码 AGPL-3.0 · 永久免费，不投广告，不卖数据。</p>`;
+}
+
 /* ---------- 路由 ---------- */
 
 function route(hash, push) {
@@ -1129,6 +1284,7 @@ function route(hash, push) {
   if ((m = hash.match(/#\/u\/([\w-]+)/))) return openPanel('person', m[1], push);
   if (hash === '#/me') return openPanel('me', null, push);
   if (hash === '#/crew') return openPanel('crew', null, push);
+  if (hash === '#/join') return openPanel('join', null, push);
   if (hash.startsWith('#/login')) return openGate(hash.split('error=')[1]);
   // 深链到某一颗星时不要清掉 hash，否则刷新会丢
   if (hash.startsWith('#/e/')) { closePanel(false); return; }
@@ -1167,6 +1323,14 @@ async function boot() {
     if (!list.length) throw new Error('没有读到任何事件数据');
     events = list;
     cv.setEvents(events);
+    // 一条 published 都没有，就别让界面看起来像「已发布 48 条」。
+    // 等第一批出处补完、状态转成 published，这行提示自己会消失。
+    const published = events.filter((e) => e.status === 'published').length;
+    if (!published) {
+      el.demoNote.hidden = false;
+      el.demoNote.textContent =
+        `演示数据 · ${events.length} 条全部为 draft，出处待补，未经逐条核实。仅供验证数据结构与渲染。`;
+    }
     if (failed.length) console.warn('部分专题加载失败：', failed);
   } catch (err) {
     el.loading.classList.add('hide');
@@ -1223,7 +1387,7 @@ async function boot() {
     if (m) {
       const ev = findEvent(events, m[1]);
       if (ev) {
-        const u = yearToU(evRange(ev).point);
+        const u = yearToU(plotYear(ev));
         const prec = ev.time.start.precision;
         const days = prec === 'DAY' ? 1 : prec === 'MONTH' ? 30 : 3650;
         view.us = Math.min(1, Math.max(U_MIN, solveSpan(u, days)));
@@ -1232,7 +1396,7 @@ async function boot() {
       }
     } else if (location.hash.startsWith('#/login')) {
       openGate(location.hash.split('error=')[1]);
-    } else if (/^#\/(u\/[\w-]+|me|crew)$/.test(location.hash)) {
+    } else if (/^#\/(u\/[\w-]+|me|crew|join)$/.test(location.hash)) {
       route(location.hash, false);
     }
   }

@@ -300,6 +300,18 @@ button {
 }
 .side-count { font-size: 10px; color: var(--dim2); letter-spacing: 0.1em; }
 
+/* 演示数据提示：只在一条 published 都没有时出现，说明这批不是已核实的数据 */
+.side-note {
+  flex: none;
+  padding: 7px 14px 8px;
+  font-family: var(--sans);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  line-height: 1.55;
+  color: rgba(198, 161, 91, 0.62);
+  background: rgba(198, 161, 91, 0.035);
+}
+
 .side-scroll {
   flex: 1;
   overflow-y: auto;
@@ -594,6 +606,19 @@ button {
 .drawer-body::-webkit-scrollbar { width: 4px; }
 .drawer-body::-webkit-scrollbar-thumb { background: rgba(198, 161, 91, 0.2); }
 
+/* 返回：这不是「关闭」，是回到刚才那一片星空 */
+.d-back {
+  display: inline-block;
+  margin-bottom: 18px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--dim2);
+  border-bottom: 1px solid transparent;
+  transition: color 0.16s, border-color 0.16s;
+}
+.d-back:hover { color: var(--brass-hi); border-bottom-color: rgba(198, 161, 91, 0.45); }
+
 .d-kicker {
   display: flex;
   gap: 8px;
@@ -713,6 +738,19 @@ button {
 }
 .daily-card::before { top: 8px; }
 .daily-card::after { bottom: 8px; }
+
+/* 关闭：把视野还回打开这张卡之前的位置，所以放在卡片右上角，不混进「上一颗/下一颗」的路径 */
+.daily-close {
+  position: absolute;
+  top: 10px; right: 10px;
+  width: 26px; height: 26px;
+  color: var(--dim2);
+  font-size: 12px;
+  border: 1px solid transparent;
+  border-radius: 1px;
+  z-index: 2;
+}
+.daily-close:hover { color: var(--brass-hi); border-color: var(--line); }
 
 @keyframes card-in {
   from { opacity: 0; transform: translateY(14px) scale(0.985); }
@@ -875,6 +913,9 @@ button {
   .side { width: 252px; }
   .drawer { width: 360px; }
   .meta { gap: 14px; }
+  /* 四个入口 + 搜索 + 读数，1200 以下开始挤：先收按钮内边距，870 以下丢文字 */
+  .nav { padding-left: 10px; gap: 0; }
+  .nav-btn { padding: 6px 8px; }
 }
 
 /* 窄屏：星表收成覆盖抽屉，画布拿回全宽 */
@@ -1018,6 +1059,16 @@ button {
 }
 .nav-btn:hover, .nav-btn.on { color: var(--brass-hi); border-color: var(--line); background: rgba(198, 161, 91, 0.06); }
 .nav-ico { font-size: 11px; opacity: 0.75; }
+
+/* 「参与」是全站唯一要用户动手的入口，给一点铜色重点，但不做成实心块——
+   实心按钮会让这张图看起来像在推销什么 */
+.nav-btn.nav-cta { color: var(--brass); border-color: rgba(198, 161, 91, 0.26); }
+.nav-btn.nav-cta:hover,
+.nav-btn.nav-cta.on {
+  color: #f4e3ba;
+  border-color: rgba(198, 161, 91, 0.5);
+  background: rgba(198, 161, 91, 0.1);
+}
 
 .panel {
   position: fixed;
@@ -1225,6 +1276,44 @@ button {
   transition: color 0.16s, border-color 0.16s, background 0.16s;
 }
 .p-act:hover { color: var(--brass-hi); border-color: var(--brass); background: rgba(198, 161, 91, 0.08); }
+
+/* 参与面板：三条能真动手的路径，不是三句口号 */
+.j-card {
+  margin-top: 12px;
+  padding: 13px 16px 16px;
+  border: 1px solid var(--line);
+  border-left: 2px solid rgba(198, 161, 91, 0.42);
+  border-radius: 1px;
+  background: rgba(198, 161, 91, 0.022);
+}
+.j-card b {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--serif);
+  font-size: 15.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #efe6d2;
+}
+.j-card p { margin: 8px 0 0; font-size: 12.5px; line-height: 1.82; color: var(--dim); }
+.j-card .p-act { margin-top: 12px; }
+.j-n {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.2em;
+  color: var(--brass-dim);
+}
+/* 协议与「永久免费」压在最下面一行，不抢三条路径的注意力 */
+.j-fine {
+  margin: 28px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-soft);
+  font-family: var(--mono);
+  font-size: 9.5px;
+  line-height: 1.9;
+  letter-spacing: 0.05em;
+  color: var(--dim2);
+}
 
 /* 抽屉里的收藏按钮 */
 .d-fav {

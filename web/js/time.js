@@ -94,6 +94,19 @@ export function fmtYear(y) {
   return `${n}`;
 }
 
+/**
+ * 读数用的纪年（顶栏「视野」与扫描线右端）。
+ *
+ * 窄视野里只给年份会把 12 月四舍五入成下一年——放大到「一天」时，
+ * 1773 年 12 月 16 日会读成「1774」。所以视野窄于两年时补上月。
+ */
+export function fmtWhen(y, days) {
+  if (days >= 730) return fmtYear(y);
+  const yi = Math.floor(y + 1e-9);
+  const m = Math.min(12, Math.floor((y - yi) * 12) + 1);
+  return `${fmtYear(yi)}·${m} 月`;
+}
+
 /** 天文年 + 精度 → 完整纪年文案 */
 export function fmtPrecise(tp) {
   if (!tp) return '';
@@ -109,6 +122,29 @@ export function fmtPrecise(tp) {
   }
   return `${y} 年`;
 }
+
+/**
+ * 绘制用的落点年份（docs/02 §4）。
+ *
+ * 只有 `astronomical_year` 一个整数是不够的：
+ *   - DAY / MONTH 精度存了月日，就该落在那一天 / 那个月的中段；
+ *   - 粗于「月」的条目只有年份，画在 1 月 1 日会让整列在年/月视野里整体偏出半年，
+ *     所以落在该年的年中点（7 月 1 日）——这是 ADR-002 里「精度不足的条目按年中点落位」。
+ *
+ * 只影响画布与定位，展示文案仍然用 astronomical_year（fmtYear / fmtPrecise 不变）。
+ */
+export function plotYear(ev) {
+  const p = ev.time.start;
+  const y = evRange(ev).point;
+  if (p.precision === 'DAY' && p.month && p.day) {
+    return y + (MONTH_START[p.month - 1] + (p.day - 1)) / 365.25;
+  }
+  if (p.precision === 'MONTH' && p.month) return y + (p.month - 0.5) / 12;
+  return y + 0.5;
+}
+
+/** 平年每月 1 日的累计日数，用于把「几月几日」换成一年内的位置 */
+const MONTH_START = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
 
 /** 事件的时间区间（天文年，含不确定性） */
 export function evRange(ev) {
