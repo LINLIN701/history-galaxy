@@ -82,6 +82,13 @@ export const store = {
   },
 
   favorites() { return data.favorites.slice(); },
+
+  /** 登录合并时整体替换。去重，保持传入顺序。 */
+  setFavorites(ids) {
+    data.favorites = [...new Set(ids)];
+    commit();
+  },
+
   readIds() { return data.read.slice(); },
   hasRead(id) { return data.read.includes(id); },
 

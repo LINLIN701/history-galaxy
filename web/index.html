@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <title>历史银河 · History Galaxy</title>
 <meta name="description" content="把人类全部可考的历史，放进一张可以缩放到「一天」的星空里。全部开源，永久免费。" />
-<link rel="stylesheet" href="./css/app.css?v=11" />
+<link rel="stylesheet" href="./css/app.css?v=12" />
 </head>
 <body>
 
@@ -56,6 +56,11 @@
     </button>
     <button id="nav-crew" class="nav-btn" title="贡献者名录">
       <span class="nav-ico">✦</span><span class="nav-label">贡献者</span>
+    </button>
+    <button id="nav-account" class="nav-btn" title="登记 / 账号">
+      <img id="account-ava" class="nav-ava" alt="" hidden />
+      <span id="account-ico" class="nav-ico">◉</span>
+      <span id="account-label" class="nav-label">登记</span>
     </button>
   </nav>
 </header>
@@ -139,9 +144,39 @@
     </div>
 
     <div id="error" class="error" hidden></div>
+
   </main>
 </div>
 
-<script type="module" src="./js/app.js?v=11"></script>
+  <!-- 观测者登记：全屏一层，不是面板。登录是一个中断性动作，不该和星表抢位置 -->
+  <div id="gate" class="gate" hidden>
+    <div class="gate-card" role="dialog" aria-modal="true" aria-labelledby="gate-title">
+      <button id="gate-close" class="gate-close" title="关闭（Esc）">✕</button>
+      <div class="gate-kicker">OBSERVER&nbsp;REGISTRY · 观测者登记</div>
+      <h2 id="gate-title" class="gate-title">给自己留一个位置</h2>
+      <p class="gate-lead">登记之后，你收进观测台的星会跟着你走——换设备、换浏览器都还在。将来你贡献的条目，署名也能对上这个人。</p>
+
+      <dl class="gate-facts">
+        <div>
+          <dt>拿什么登记</dt>
+          <dd>GitHub 账号。提交条目本来就走 GitHub，那里已经有你的身份，不必再记一套密码。</dd>
+        </div>
+        <div>
+          <dt>站点存什么</dt>
+          <dd>GitHub 的账号编号、登录名、显示名、头像地址、登记时间。不存邮箱，不存 IP，不存设备信息。</dd>
+        </div>
+        <div>
+          <dt>站点不要什么</dt>
+          <dd>不要写权限。会话只能读写你自己的收藏；条目数据仍然只能改 <code>events.json</code>，那必须走 PR。</dd>
+        </div>
+      </dl>
+
+      <button id="gate-login" class="gate-btn">以 GitHub 身份登记 →</button>
+      <p class="gate-alt">还没有 GitHub 账号？<a href="https://github.com/signup" target="_blank" rel="noopener">去注册一个</a>，两分钟。</p>
+      <button id="gate-skip" class="gate-skip">不登记，继续以访客身份浏览</button>
+    </div>
+  </div>
+
+<script type="module" src="./js/app.js?v=12"></script>
 </body>
 </html>

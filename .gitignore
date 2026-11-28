@@ -28,3 +28,8 @@ dist/
 
 # 早期原型与设计书（Gemini 产出，只作本地参照，不随仓库分发）
 ChronoAtlas/
+
+# Cloudflare Worker 本地状态
+worker/node_modules/
+worker/.wrangler/
+worker/.dev.vars

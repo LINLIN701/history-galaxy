@@ -1,0 +1,16 @@
+name = "history-galaxy-auth"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+# 这个 Worker 部署后会拿到一个 https://history-galaxy-auth.<你的子域>.workers.dev
+# 把下面两处 PLACEHOLDER 换成真实值，前端 web/js/config.js 里的地址要和 SELF_ORIGIN 一致。
+[vars]
+SELF_ORIGIN = "https://history-galaxy-auth.PLACEHOLDER.workers.dev"
+APP_ORIGIN = "https://linlin701.github.io,http://127.0.0.1:8125"
+
+# 建库：wrangler d1 create history-galaxy
+# 然后把返回的 database_id 填到下面。
+[[d1_databases]]
+binding = "DB"
+database_name = "history-galaxy"
+database_id = "PLACEHOLDER"

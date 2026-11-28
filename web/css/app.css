@@ -1262,3 +1262,208 @@ button {
 .d-credit:hover { color: var(--brass-hi); border-color: var(--line-strong); background: rgba(198, 161, 91, 0.07); }
 .d-credit.plain { color: var(--dim); border-color: var(--line); cursor: default; }
 .d-credit.plain:hover { background: none; color: var(--dim); border-color: var(--line); }
+
+/* ============================================================
+   观测者登记
+   刻意做成一个全屏中断层，而不是侧面板：登录是一次性动作，
+   和星表、抽屉抢位置会让「我现在在哪」变得不清。
+   ============================================================ */
+
+.nav-ava {
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  object-fit: cover;
+  display: block;
+}
+#nav-account.signed .nav-label {
+  max-width: 88px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gate {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 20px;
+  background: rgba(4, 6, 11, 0.84);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+}
+.gate[hidden] { display: none; }
+
+.gate-card {
+  position: relative;
+  width: 100%;
+  max-width: 528px;
+  max-height: calc(100vh - 56px);
+  overflow-y: auto;
+  padding: 40px 42px 34px;
+  background: linear-gradient(168deg, rgba(14, 18, 29, 0.99), rgba(7, 9, 15, 0.995));
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 40px 130px rgba(0, 0, 0, 0.82), 0 0 0 1px rgba(0, 0, 0, 0.6);
+  border-radius: 2px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(198, 161, 91, 0.2) transparent;
+}
+.gate-card::before {
+  content: '';
+  position: absolute;
+  left: 0; right: 0; top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(198, 161, 91, 0.75), transparent);
+}
+.gate-card::-webkit-scrollbar { width: 4px; }
+.gate-card::-webkit-scrollbar-thumb { background: rgba(198, 161, 91, 0.2); }
+
+.gate-close {
+  position: absolute;
+  top: 14px; right: 14px;
+  width: 26px; height: 26px;
+  font-size: 12px;
+  color: var(--dim2);
+  border: 1px solid transparent;
+  border-radius: 1px;
+}
+.gate-close:hover { color: var(--brass-hi); border-color: var(--line); }
+
+.gate-kicker {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  color: var(--brass-dim);
+  margin-bottom: 14px;
+}
+
+.gate-title {
+  font-family: var(--serif);
+  font-size: 29px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  line-height: 1.3;
+  margin: 0 0 12px;
+  color: var(--text);
+}
+
+.gate-lead {
+  font-size: 13px;
+  line-height: 1.85;
+  color: var(--dim);
+  margin: 0 0 24px;
+}
+
+.gate-facts {
+  margin: 0;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--line-soft);
+  display: grid;
+  gap: 14px;
+}
+.gate-facts > div {
+  display: grid;
+  grid-template-columns: 74px 1fr;
+  gap: 14px;
+  align-items: start;
+}
+.gate-facts dt {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--brass-dim);
+  padding-top: 2px;
+  line-height: 1.6;
+}
+.gate-facts dd {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.8;
+  color: var(--dim);
+}
+.gate-facts code {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--brass);
+  background: rgba(198, 161, 91, 0.07);
+  padding: 1px 4px;
+  border-radius: 1px;
+}
+
+.gate-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 26px;
+  padding: 14px 18px;
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0.07em;
+  color: #17130a;
+  background: linear-gradient(180deg, #d9ba7c, #b8913f);
+  border: 1px solid rgba(217, 186, 124, 0.85);
+  border-radius: 1px;
+  transition: filter 0.16s, transform 0.1s;
+}
+.gate-btn:hover { filter: brightness(1.1); }
+.gate-btn:active { transform: translateY(1px); }
+.gate-btn:disabled {
+  filter: grayscale(0.55) brightness(0.8);
+  cursor: default;
+  transform: none;
+}
+
+.gate-alt {
+  margin: 12px 0 0;
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: var(--dim2);
+  text-align: center;
+}
+.gate-alt a {
+  color: var(--brass);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(198, 161, 91, 0.32);
+}
+.gate-alt a:hover { color: var(--brass-hi); }
+
+.gate-skip {
+  display: block;
+  width: 100%;
+  margin-top: 20px;
+  padding: 9px;
+  font-size: 11.5px;
+  letter-spacing: 0.05em;
+  color: var(--dim2);
+  border-top: 1px solid var(--line-soft);
+  transition: color 0.16s;
+}
+.gate-skip:hover { color: var(--brass); }
+
+.gate-err {
+  margin: 16px 0 0;
+  padding: 9px 12px;
+  font-size: 12px;
+  line-height: 1.7;
+  color: #d69a8a;
+  background: rgba(160, 70, 55, 0.1);
+  border-left: 2px solid rgba(180, 80, 62, 0.6);
+}
+
+@media (max-width: 560px) {
+  .gate { padding: 0; align-items: stretch; }
+  .gate-card {
+    max-width: 100vw;
+    max-height: 100vh;
+    padding: 34px 22px 30px;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .gate-title { font-size: 25px; }
+  .gate-facts > div { grid-template-columns: 1fr; gap: 4px; }
+}

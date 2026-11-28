@@ -5,11 +5,12 @@
 import {
   yearToU, uToYear, spanInDays, solveSpan, snapSpan, U_MIN,
   fmtYear, fmtPrecise, evRange,
-} from './time.js?v=11';
-import { loadAll, findEvent, CATEGORIES, REGIONS, regionMeta, catLabel } from './data.js?v=11';
-import { CanvasView } from './canvas.js?v=11';
-import { loadPeople, personRecord, leaderboard, PRICING, ROLE_LABEL } from './people.js?v=11';
-import { store } from './store.js?v=11';
+} from './time.js?v=12';
+import { loadAll, findEvent, CATEGORIES, REGIONS, regionMeta, catLabel } from './data.js?v=12';
+import { CanvasView } from './canvas.js?v=12';
+import { loadPeople, personRecord, leaderboard, PRICING, ROLE_LABEL } from './people.js?v=12';
+import { store } from './store.js?v=12';
+import { auth } from './auth.js?v=12';
 
 const $ = (id) => document.getElementById(id);
 
@@ -45,6 +46,14 @@ const el = {
   panelClose: $('panel-close'),
   navMe: $('nav-me'),
   navCrew: $('nav-crew'),
+  navAccount: $('nav-account'),
+  accountAva: $('account-ava'),
+  accountIco: $('account-ico'),
+  accountLabel: $('account-label'),
+  gate: $('gate'),
+  gateClose: $('gate-close'),
+  gateLogin: $('gate-login'),
+  gateSkip: $('gate-skip'),
 };
 
 let people = { list: [], byId: new Map(), humans: [] };
@@ -608,7 +617,8 @@ function bindInput() {
     if (e.key === '+' || e.key === '=') zoomAt(cv.plot.y + cv.plot.h / 2, 0.8);
     if (e.key === '-') zoomAt(cv.plot.y + cv.plot.h / 2, 1.25);
     if (e.key === 'Escape') {
-      if (panelMode) closePanel();
+      if (!el.gate.hidden) closeGate();
+      else if (panelMode) closePanel();
       else closeDrawer();
       el.daily.hidden = true;
     }
@@ -657,6 +667,13 @@ function bindInput() {
     const act = e.target.closest('[data-act]');
     if (!act) return;
     if (act.dataset.act === 'crew') { openPanel('crew'); return; }
+    if (act.dataset.act === 'gate') { openGate(); return; }
+    if (act.dataset.act === 'signout') {
+      act.disabled = true;
+      act.textContent = '正在退出…';
+      auth.signOut().then(() => { renderMe(); updateAccount(); });
+      return;
+    }
     if (act.dataset.act === 'clear') {
       // 二次确认直接在按钮上做，不弹窗——弹窗会打断正在看的东西
       if (act.dataset.armed) {
@@ -676,6 +693,7 @@ function bindInput() {
       const on = store.toggleFav(fav.dataset.fav);
       fav.classList.toggle('on', on);
       fav.innerHTML = `<span>${on ? '★' : '☆'}</span>${on ? '已收进观测台' : '收进我的观测台'}`;
+      syncFavs();
       return;
     }
     const person = e.target.closest('[data-person]');
@@ -758,6 +776,114 @@ function closePanel(clearHash = true) {
   dirty = true;
   if (clearHash) history.replaceState(null, '', location.pathname + location.search);
 }
+
+/* ---------- 观测者登记 ---------- */
+
+let pushTimer = 0;
+
+/** 顶栏账号位：登录了显示名字和头像，没登录显示「登记」。服务没部署就整个不出现。 */
+function updateAccount() {
+  if (!auth.configured) { el.navAccount.hidden = true; return; }
+  el.navAccount.hidden = false;
+
+  const me = auth.user;
+  if (me) {
+    el.navAccount.classList.add('signed');
+    el.accountLabel.textContent = me.name || me.login;
+    el.navAccount.title = `@${me.login} · 打开观测台`;
+    if (me.avatar) {
+      el.accountAva.src = me.avatar;
+      el.accountAva.hidden = false;
+      el.accountIco.hidden = true;
+    }
+  } else {
+    el.navAccount.classList.remove('signed');
+    el.accountLabel.textContent = '登记';
+    el.navAccount.title = '登记观测台，让收藏跟着账号走';
+    el.accountAva.hidden = true;
+    el.accountAva.removeAttribute('src');
+    el.accountIco.hidden = false;
+  }
+}
+
+/**
+ * 回调失败时给的是人话，不是错误码。
+ * 用户不需要知道 state 是什么，只需要知道「再点一次就好」。
+ */
+const GATE_ERR = {
+  state: '这次登记的凭据对不上，可能是重复打开了旧链接。回到这里重新点一次就好。',
+  expired: '授权等得太久，已经过期了。再点一次就好。',
+  token: 'GitHub 没有给出授权。可能是点了取消，也可能是应用配置不对。',
+  user: '拿到了授权，但读不到账号信息。稍后再试，或者去 GitHub 看看应用是否被限制。',
+  missing: '回调缺了参数。重新点一次登记。',
+};
+
+function openGate(err) {
+  if (!auth.configured) { openPanel('me'); return; }
+
+  el.gate.hidden = false;
+  el.gate.setAttribute('aria-hidden', 'false');
+
+  const old = el.gate.querySelector('.gate-err');
+  if (old) old.remove();
+
+  const msg = typeof err === 'string' ? GATE_ERR[err] || '' : '';
+  if (msg) {
+    const p = document.createElement('p');
+    p.className = 'gate-err';
+    p.textContent = msg;
+    el.gateLogin.insertAdjacentElement('beforebegin', p);
+  }
+
+  if (!el.gateLogin.dataset.idle) el.gateLogin.dataset.idle = el.gateLogin.textContent;
+  el.gateLogin.disabled = false;
+  el.gateLogin.textContent = el.gateLogin.dataset.idle;
+
+  if (location.hash !== '#/login') history.replaceState(null, '', '#/login');
+}
+
+function closeGate() {
+  el.gate.hidden = true;
+  el.gate.setAttribute('aria-hidden', 'true');
+  if (location.hash === '#/login') history.replaceState(null, '', location.pathname);
+}
+
+/** 收藏变动后推云端。防抖，连点不会打出一串请求。 */
+function syncFavs() {
+  if (!auth.signedIn) return;
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(() => { auth.pushFavorites(store.favorites()); }, 700);
+}
+
+/**
+ * 登录后把本机收藏和云端合并。
+ * 两边都是同一个人自己的记录，取并集不会丢东西；合并完反向写一次，
+ * 让另一台设备下次打开也看得到。
+ */
+async function mergeFavs() {
+  const remote = await auth.pullFavorites();
+  if (!remote) return;
+  const local = store.favorites();
+  const union = [...new Set([...local, ...remote])];
+  if (union.length !== local.length) store.setFavorites(union);
+  await auth.pushFavorites(union);
+}
+
+el.navAccount.addEventListener('click', () => {
+  if (!auth.configured) return;
+  if (auth.signedIn) openPanel('me');
+  else openGate();
+});
+
+el.gateLogin.addEventListener('click', () => {
+  el.gateLogin.disabled = true;
+  el.gateLogin.textContent = '正在跳转 GitHub…';
+  auth.login();
+});
+
+el.gateSkip.addEventListener('click', closeGate);
+el.gateClose.addEventListener('click', closeGate);
+el.gate.addEventListener('click', (e) => { if (e.target === el.gate) closeGate(); });
 
 function renderPanel(key) {
   if (panelMode === 'person') renderPerson(key);
@@ -883,6 +1009,11 @@ function renderMe() {
   const s = store.stats(events.length);
   const readIds = store.readIds();
   const favIds = store.favorites();
+  const me = auth.user;
+  // 登录的 GitHub 账号可能已经在贡献者注册表里，能对上就给出个人主页入口
+  const mine = me
+    ? people.list.find((p) => p.github && p.github.toLowerCase() === String(me.login).toLowerCase())
+    : null;
 
   cv.setHighlight(readIds.length ? readIds : null);
   dirty = true;
@@ -894,8 +1025,15 @@ function renderMe() {
 
   el.panelBody.innerHTML = `
     <div class="p-kicker">我的观测台 · Observatory</div>
-    <h3 class="p-name">尚未署名的人</h3>
-    <div class="p-sub">存在这台设备上，不上传、不需要登录</div>
+    ${me
+      ? `<h3 class="p-name">${esc(me.name || me.login)}</h3>
+         <div class="p-sub">
+           <a href="https://github.com/${esc(me.login)}" target="_blank" rel="noopener">@${esc(me.login)}</a>
+           ${mine ? ` · <a href="#/u/${esc(mine.id)}">在册贡献者</a>` : ' · 尚未在册'}
+           ${me.joined ? `<br>${esc(String(me.joined).slice(0, 10))} 登记` : ''}
+         </div>`
+      : `<h3 class="p-name">尚未署名的人</h3>
+         <div class="p-sub">存在这台设备上，不上传、不需要登录</div>`}
 
     <div class="p-stats">
       <div class="p-stat"><b>${s.favorites}</b><i>收藏</i></div>
@@ -926,10 +1064,17 @@ function renderMe() {
     </div>
 
     <div class="p-sec">
-      <h4>这台设备</h4>
-      <p>第 <b class="mono">${s.visits}</b> 次打开${store.data.firstSeen ? `，第一次是 ${esc(store.data.firstSeen)}` : ''}。
-      记录只在这台设备上，换设备不会跟过去——因为我们没有账号，也不想要。</p>
-      <button class="p-act" data-act="clear">清空本机记录</button>
+      <h4>${me ? '账号与同步' : '这台设备'}</h4>
+      ${me
+        ? `<p>收藏已经跟着账号走——换设备、换浏览器，登记一下都还在。
+             这台设备第 <b class="mono">${s.visits}</b> 次打开${store.data.firstSeen ? `，第一次是 ${esc(store.data.firstSeen)}` : ''}。</p>
+           <button class="p-act" data-act="signout">退出登录</button>`
+        : `<p>第 <b class="mono">${s.visits}</b> 次打开${store.data.firstSeen ? `，第一次是 ${esc(store.data.firstSeen)}` : ''}。
+             记录只在这台设备上，换设备不会跟过去。</p>
+           ${auth.configured
+             ? '<button class="p-act" data-act="gate">登记，让收藏跟着走</button>'
+             : '<p class="p-empty">登录服务尚未启用，本机记录照常可用。</p>'}
+           <button class="p-act" data-act="clear">清空本机记录</button>`}
     </div>
 
     <div class="p-sec">
@@ -984,6 +1129,7 @@ function route(hash, push) {
   if ((m = hash.match(/#\/u\/([\w-]+)/))) return openPanel('person', m[1], push);
   if (hash === '#/me') return openPanel('me', null, push);
   if (hash === '#/crew') return openPanel('crew', null, push);
+  if (hash.startsWith('#/login')) return openGate(hash.split('error=')[1]);
   // 深链到某一颗星时不要清掉 hash，否则刷新会丢
   if (hash.startsWith('#/e/')) { closePanel(false); return; }
   closePanel(true);
@@ -1045,20 +1191,50 @@ async function boot() {
   store.visit();
   store.onChange(() => { if (panelMode === 'me') renderMe(); });
 
-  // 深链：#/e/<slug> —— 首屏直接落位，不做动画（避免加载时整屏飞动）
-  const m = location.hash.match(/#\/e\/([\w-]+)/);
-  if (m) {
-    const ev = findEvent(events, m[1]);
-    if (ev) {
-      const u = yearToU(evRange(ev).point);
-      const prec = ev.time.start.precision;
-      const days = prec === 'DAY' ? 1 : prec === 'MONTH' ? 30 : 3650;
-      view.us = Math.min(1, Math.max(U_MIN, solveSpan(u, days)));
-      view.uc = clampUc(u, view.us);
-      if (prec !== 'DAY') openDrawer(ev);
+  updateAccount();
+
+  // OAuth 回来时落在 #/auth?token=…，先把 token 接住再清地址栏，
+  // 免得它留在浏览历史里被复制出去。
+  const tk = location.hash.match(/^#\/auth\?token=([0-9a-f]{64})$/i);
+  let fromAuth = false;
+
+  if (tk) {
+    fromAuth = true;
+    history.replaceState(null, '', `${location.pathname}#/me`);
+    const ok = await auth.acceptToken(tk[1]);
+    updateAccount();
+    if (ok) {
+      await mergeFavs();
+      openPanel('me');
+    } else {
+      openGate('这次登记没有完成——可能是授权被取消，或者链接过期了。再试一次。');
     }
-  } else if (/^#\/(u\/[\w-]+|me|crew)$/.test(location.hash)) {
-    route(location.hash, false);
+  } else {
+    // 首屏验一次会话。失败就静默降级成访客，不打断浏览。
+    auth.restore().then((u) => {
+      updateAccount();
+      if (u) mergeFavs().then(() => { if (panelMode === 'me') renderMe(); });
+    });
+  }
+
+  if (!fromAuth) {
+    // 深链：#/e/<slug> —— 首屏直接落位，不做动画（避免加载时整屏飞动）
+    const m = location.hash.match(/#\/e\/([\w-]+)/);
+    if (m) {
+      const ev = findEvent(events, m[1]);
+      if (ev) {
+        const u = yearToU(evRange(ev).point);
+        const prec = ev.time.start.precision;
+        const days = prec === 'DAY' ? 1 : prec === 'MONTH' ? 30 : 3650;
+        view.us = Math.min(1, Math.max(U_MIN, solveSpan(u, days)));
+        view.uc = clampUc(u, view.us);
+        if (prec !== 'DAY') openDrawer(ev);
+      }
+    } else if (location.hash.startsWith('#/login')) {
+      openGate(location.hash.split('error=')[1]);
+    } else if (/^#\/(u\/[\w-]+|me|crew)$/.test(location.hash)) {
+      route(location.hash, false);
+    }
   }
 
   window.addEventListener('hashchange', () => route(location.hash, false));
